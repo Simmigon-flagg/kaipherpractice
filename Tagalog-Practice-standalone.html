@@ -3381,6 +3381,57 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   buzz = function () { if (soundMode === "quiet") { glow("bad"); return; } return _buzz.apply(this, arguments); };
   dingSound = function () { if (soundMode === "quiet") { glow("good"); return; } return _dingSound.apply(this, arguments); };
 })();
+// Tagalog voice always wins (owner request 2026-11-28): the Filipino voice plays at full volume, and while it is
+// playing, the bell / chime / buzz drops to a quiet background level so it can't drown the voice out. It comes back
+// up when the voice ends. This WRAPS the locked sound + voice code and never edits it; if any step here fails,
+// everything plays exactly as before.
+(function () {
+  const DUCK = 0.12;           // bell level while the Filipino voice is speaking (1 = normal)
+  let bellGain = null, wired = false, restoreTimer = null;
+  // All reward sounds connect to the audio context's "destination". Put one volume knob in front of it.
+  const _ctx = ctx;
+  ctx = function () {
+    const c = _ctx.apply(this, arguments);
+    if (!wired) {
+      wired = true;
+      try {
+        const real = c.destination, g = c.createGain();
+        g.connect(real);
+        Object.defineProperty(c, "destination", { value: g, configurable: true });
+        if (c.destination === g) bellGain = g; else g.disconnect();
+      } catch (e) { bellGain = null; }
+    }
+    return c;
+  };
+  function setBell(level, slow) {
+    try { if (bellGain) { const t = actx.currentTime; bellGain.gain.cancelScheduledValues(t); bellGain.gain.setTargetAtTime(level, t, slow ? 0.12 : 0.03); } } catch (e) {}
+    // Uploaded win sounds are plain audio files: turn them down too. iPhones ignore volume changes on audio
+    // files, so there the file is stopped instead once the voice starts.
+    try {
+      if (customAudioEl && !customAudioEl.paused) {
+        customAudioEl.volume = level;
+        if (level < 1 && customAudioEl.volume === 1) customAudioEl.pause();
+      }
+    } catch (e) {}
+  }
+  const voiceOn = () => { clearTimeout(restoreTimer); setBell(DUCK, false); };
+  const voiceOff = () => { clearTimeout(restoreTimer); restoreTimer = setTimeout(() => setBell(1, true), 200); };
+  // Google Filipino voice (the shared audio element)
+  ttsAudio.addEventListener("play", () => { try { ttsAudio.volume = 1; } catch (e) {} });
+  ttsAudio.addEventListener("playing", () => { if (ttsAudio.src && ttsAudio.src.indexOf("translate_tts") !== -1) voiceOn(); });
+  ["ended", "pause", "error", "emptied"].forEach(ev => ttsAudio.addEventListener(ev, voiceOff));
+  // Fallback Filipino system voice
+  const _sayUtterance = sayUtterance;
+  sayUtterance = function (u) {
+    try {
+      if (u && /^(fil|tl)/i.test(u.lang || "")) {
+        u.volume = 1;
+        u.addEventListener("start", voiceOn); u.addEventListener("end", voiceOff); u.addEventListener("error", voiceOff);
+      }
+    } catch (e) {}
+    return _sayUtterance.apply(this, arguments);
+  };
+})();
 document.getElementById("homeBtn").onclick = goHome;
 document.getElementById("startHereBtn").onclick = smartStart;
 // Endless, no-stakes cool-down: only words you already know, misses never demote them.
