@@ -757,7 +757,7 @@
       </div>
       <div class="tp-h">Keys</div>
       <div class="tp-card">
-        <div class="st-key"><b>Claude key</b> <span id="setClaudeStatus"></span>
+        <div class="st-key" id="setClaudeBlock"><b>Claude key</b> <span id="setClaudeStatus"></span>
           <div class="st-note">For Chat, Listen and typo checking. Starts with sk-ant-. To remove it, tap Save key with the box empty.</div>
           <div class="st-keyrow" id="slotClaudeKey"></div></div>
         <div class="st-key"><b>Google voice key</b> <span id="setGoogleStatus"></span>
@@ -3701,6 +3701,12 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     return _sayUtterance.apply(this, arguments);
   };
 })();
+// Paid Claude features are OFF (owner decision 2026-11-29, after the API credit ran down fast). With this false:
+// the saved Claude key is removed from this device, the key boxes and the "Make a new conversation" controls are
+// hidden, and Chat is taken off the screens (it cannot work without a key). Listen runs on the free built-in
+// conversations. The code is kept, so setting this to true brings it all back. The Google voice key is separate.
+const PAID_AI = false;
+if (!PAID_AI) { try { localStorage.removeItem(API_KEY); } catch (e) {} }
 // ---------- 🎧 Listen: a conversation built from the words you know ----------
 // Vocabulary = words you've learned (3+ correct) plus words you're doing well on (more right than wrong).
 // Claude writes the dialogue with your own API key (same key as Chat). Playback uses the existing speak()
@@ -4022,6 +4028,11 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
         '<button class="ghost-btn" data-open="' + i + '">▶</button><button class="ghost-btn" data-del="' + i + '">🗑</button></div>').join(""));
   }
   function refreshSub() {
+    if (!PAID_AI) { // free mode: only the ready-made conversations
+      ["lcKeyBox", "lcLens", "lcLevels", "lcTiers", "lcSpend", "lcMake"].forEach(id => { $(id).style.display = "none"; });
+      $("lcSub").textContent = "Free conversations made from the words you know. Pick one below and it walks you through it, step by step.";
+      return;
+    }
     const v = vocab(), n = v.known.length + v.good.length;
     $("lcSub").textContent = n < MIN_WORDS
       ? "You need at least " + MIN_WORDS + " words you know or are doing well on. You have " + n + ". Keep practicing and come back."
@@ -4218,13 +4229,13 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
         '<div class="tp-stat"><b>' + n.minToday + 'm</b><span>today</span></div>' +
         '<div class="tp-stat"><b>' + (n.acc == null ? "–" : n.acc + "%") + '</b><span>right this week</span></div></div>' +
       '<div class="tp-h">Jump back in</div><div class="tp-tiles">' +
-        tile("listen", "🎧", "Listen", "A conversation from your words") + tile("chat", "💬", "Chat", "Text a Filipino friend") +
+        tile("listen", "🎧", "Listen", "A conversation from your words") + (PAID_AI ? tile("chat", "💬", "Chat", "Text a Filipino friend") : tile("speak", "🎤", "Speak", "Say it and get graded")) +
         tile("plist", "🎯", "Practice list", trouble ? trouble + " you miss often" : "Words you miss often") + tile("speed", "⚡", "Speed round", "60 seconds, words you know") + '</div>';
   }
   function renderPractice() {
     $("tabPractice").innerHTML =
       '<div class="tp-h" style="margin-top:4px">Listen and speak</div>' +
-        row("listen", "🎧", "Listen: conversation", "Hear your words in a real exchange") + row("speak", "🎤", "Speak and score", "Say it and get graded") + row("chat", "💬", "Chat with a friend", "Text in Tagalog, get gentle fixes") +
+        row("listen", "🎧", "Listen: conversation", "Hear your words in a real exchange") + row("speak", "🎤", "Speak and score", "Say it and get graded") + (PAID_AI ? row("chat", "💬", "Chat with a friend", "Text in Tagalog, get gentle fixes") : "") +
       '<div class="tp-h">Games</div><div class="tp-tiles">' +
         tile("match", "🧩", "Match", "Pair them up") + tile("mem", "🧠", "Memory", "Flip and find") + tile("rush", "⚡", "Rush", "Beat the clock") + tile("hangman", "🔤", "Hangman", "Spell it out") + '</div>' +
       '<div style="height:10px"></div>' + row("games", "🎮", "All games", "Including the listening game") +
@@ -4276,6 +4287,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     safe(() => { $("apiKeyInput").placeholder = "sk-ant-…"; $("importBtn").textContent = "＋ Add words in bulk"; });
   })();
   function renderSettings() {
+    $("setClaudeBlock").style.display = PAID_AI ? "" : "none"; // no Claude key while paid features are off
     const mark = (id, has) => { $(id).className = has ? "st-ok" : "st-off"; $(id).textContent = has ? "· Saved ✓" : "· Not set"; };
     mark("setClaudeStatus", !!localStorage.getItem(API_KEY));
     mark("setGoogleStatus", !!localStorage.getItem("tq_gcloudKey"));
@@ -4310,7 +4322,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     bar.hidden = hs.style.display === "none";
     $("subTitle").style.display = bar.hidden ? "" : "none";
     safe(syncChips);
-    if (!v || v === "home" || v === "lc") showTab("today");
+    if (!v || v === "home" || v === "lc" || (v === "chat" && !PAID_AI)) showTab("today");
     else if (v.indexOf("tab:") === 0) showTab(TABS.indexOf(v.slice(4)) >= 0 ? v.slice(4) : "today");
     else setActive(tabOf(v));
   }, 0);
