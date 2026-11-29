@@ -561,6 +561,7 @@
       <button id="deckSchool">🎓 School</button>
       <button id="deckChat">💬 Chat with a friend</button>
       <button id="deckLc">🎧 Listen: conversation <span class="nf-badge">🆕</span></button>
+      <button id="deckSettings" style="border-top:1px solid #3a4054;border-radius:0 0 10px 10px">⚙️ Settings</button>
       <button id="deckHard">🧠 Hard Mode</button>
       <button id="deckPractice">🎯 Practice List <span class="nf-badge">🆕</span></button>
       <button id="deckHidden">🙈 Hidden words (<span id="hiddenCount">0</span>) <span class="nf-badge">🆕</span></button>
@@ -656,6 +657,7 @@
         <button class="ghost-btn" id="lcBack">⏮ Back</button>
         <button class="ghost-btn" id="lcNext">⏭ Skip</button>
         <button class="ghost-btn" id="lcRestart">🔁 Start over</button>
+        <button class="ghost-btn" id="lcSpeed">🐢 Speed: Slow</button>
         <button class="ghost-btn" id="lcText">👁 Text: all</button>
         <button class="ghost-btn" id="lcVoices">🗣 Two voices: on</button>
         <button class="ghost-btn" id="lcVoiceMode">🎙 Voices: Standard</button>
@@ -3546,12 +3548,12 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     return lc.gv;
   }
   async function clipFor(i) { // one spoken line as an MP3 data URL; kept in memory so Back / replay don't ask Google again
-    const line = lc.lines[i], v = await pickVoices(), name = line.s === "B" ? v.B : v.A, id = i + "|" + name + "|" + ttsSpeed();
+    const line = lc.lines[i], v = await pickVoices(), name = line.s === "B" ? v.B : v.A, id = i + "|" + name + "|" + lcSpeed();
     if (lc.clips[id]) return lc.clips[id];
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000), text = ttsText(line.tl);
     try {
       const r = await fetch(GT + "/text:synthesize?key=" + encodeURIComponent(gKey()), { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" },
-        body: JSON.stringify({ input: { text }, voice: { languageCode: "fil-PH", name }, audioConfig: { audioEncoding: "MP3", speakingRate: ttsSpeed() } }) });
+        body: JSON.stringify({ input: { text }, voice: { languageCode: "fil-PH", name }, audioConfig: { audioEncoding: "MP3", speakingRate: lcSpeed() } }) });
       const d = await r.json();
       if (!r.ok || !d.audioContent) throw new Error((d.error && d.error.message) || "Google voice request failed");
       try { localStorage.setItem(G_CHARS, (+localStorage.getItem(G_CHARS) || 0) + text.length); } catch (e) {}
@@ -3570,21 +3572,28 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
       currentAudio = a;
       await a.play();
       lc.gFails = 0;
-      clearTimeout(lc.timer); lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
+      clearTimeout(lc.timer); lc.timer = setTimeout(advance, lineWait(line.tl));
       if (i + 1 < lc.lines.length) clipFor(i + 1).catch(() => {}); // fetch the next line early so there's no gap
     } catch (e) {
       if (my !== lc.seq || !lc.playing) return;
       // Never leave the listener in silence: say this line in the standard voice, and after 2 misses flip back.
       if (++lc.gFails >= 2) { lc.voiceMode = "standard"; localStorage.setItem(G_MODE, "standard"); render(); }
       $("lcStatus").textContent = "⚠️ Google voices: " + (e.name === "AbortError" ? "too slow to answer" : e.message) + (lc.voiceMode === "standard" ? " Switched back to Standard voices." : "");
-      speak(line.tl); if (lc.twoVoices && line.s === "B") benVoice();
-      clearTimeout(lc.timer); lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
+      speak(line.tl); if (lc.twoVoices && line.s === "B") benVoice(); else anaVoice();
+      clearTimeout(lc.timer); lc.timer = setTimeout(advance, lineWait(line.tl));
     }
   }
+  // Listen has its own speed (owner request 2026-11-29), separate from the quiz speed, with slower choices and a
+  // longer pause between lines the slower you go.
+  const LC_SPEEDS = [{ r: 0.6, label: "🐌 Very slow" }, { r: 0.8, label: "🐢 Slow" }, { r: 1.0, label: "🗣 Normal" }, { r: 1.25, label: "⚡ Fast" }];
+  lc.speedIdx = Math.min(LC_SPEEDS.length - 1, Math.max(0, +(localStorage.getItem("tq_lcSpeed") ?? 1)));
+  const lcSpeed = () => LC_SPEEDS[lc.speedIdx].r;
+  const lineWait = tl => estSpeakMs(tl, true) * 2 * Math.max(1, ttsSpeed() / lcSpeed()) + 2500; // safety timer, stretched for slow speeds
   const BEN_RATE = 0.82; // about 3.5 semitones lower than the normal voice: an adult, deeper voice
   function benVoice() {
-    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = BEN_RATE; } catch (e) {}
+    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = Math.max(0.72, Math.min(BEN_RATE, lcSpeed())); } catch (e) {}
   }
+  function anaVoice() { try { ttsAudio.playbackRate = lcSpeed(); } catch (e) {} } // speak() already keeps the pitch natural
 
   function vocab() {
     const en = {};
@@ -3674,6 +3683,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     $("lcControls").style.display = lc.lines.length ? "flex" : "none";
     $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
     $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
+    $("lcSpeed").textContent = LC_SPEEDS[lc.speedIdx].label.split(" ")[0] + " Speed: " + LC_SPEEDS[lc.speedIdx].label.replace(/^\S+ /, "");
     $("lcVoices").textContent = "🗣 Two voices: " + (lc.twoVoices ? "on" : "off");
     $("lcVoices").style.display = lc.voiceMode === "google" ? "none" : ""; // Google mode has real separate voices
     $("lcVoiceMode").textContent = "🎙 Voices: " + (lc.voiceMode === "google" ? "Google man + woman" : "Standard");
@@ -3695,12 +3705,12 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     if (lc.voiceMode === "google" && gKey()) { lc.timer = setTimeout(advance, 20000); playGoogle(lc.i); return; } // real timer is set once the clip starts
     lc.seq++;
     speak(line.tl);
-    if (lc.twoVoices && line.s === "B") benVoice();
+    if (lc.twoVoices && line.s === "B") benVoice(); else anaVoice();
     // Safety net if the "finished" signal never comes (for example when the fallback system voice is used).
-    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
+    lc.timer = setTimeout(advance, lineWait(line.tl));
   }
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
-  ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650); } }); // short pause between speakers
+  ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650 / lcSpeed()); } }); // pause between speakers, longer when slow
   function play() { if (!lc.lines.length) return; lc.playing = true; awake(true); $("lcStatus").textContent = ""; playLine(); }
   function pause() { lc.playing = false; lc.seq++; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
   function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; lc.clips = {}; render(); if (startPlaying) play(); }
@@ -3760,6 +3770,10 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("lcBack").onclick = () => { lc.i = Math.max(0, lc.i - 1); lc.playing ? playLine() : render(); };
   $("lcNext").onclick = () => { lc.i = Math.min(lc.lines.length - 1, lc.i + 1); lc.playing ? playLine() : render(); };
   $("lcRestart").onclick = () => { lc.i = 0; play(); };
+  $("lcSpeed").onclick = () => {
+    lc.speedIdx = (lc.speedIdx + 1) % LC_SPEEDS.length; localStorage.setItem("tq_lcSpeed", lc.speedIdx);
+    if (lc.playing) playLine(); else render(); // replay the current line at the new speed
+  };
   $("lcText").onclick = () => { lc.textMode = (lc.textMode + 1) % 3; render(); };
   async function useGoogle() { // check the key by asking for the voice list, then switch
     $("lcStatus").textContent = "Checking Google voices…";
@@ -3818,6 +3832,14 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("deckLc").onclick = showLc;
   document.addEventListener("visibilitychange", () => { if (document.hidden && lc.playing) pause(); });
 })();
+// ⚙️ Settings from the ☰ menu (owner request 2026-11-29): the Settings box lives at the bottom of the home screen and
+// was hard to find, so this goes home, opens it, and scrolls to it.
+document.getElementById("deckSettings").onclick = () => {
+  hidePanels();
+  const box = document.getElementById("settingsBox");
+  box.style.display = "block";
+  setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+};
 document.getElementById("homeBtn").onclick = goHome;
 document.getElementById("startHereBtn").onclick = smartStart;
 // Endless, no-stakes cool-down: only words you already know, misses never demote them.
