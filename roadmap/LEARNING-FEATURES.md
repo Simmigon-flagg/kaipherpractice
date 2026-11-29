@@ -28,6 +28,7 @@
 | 5 | **Mnemonics / keyword hooks** | Optional memory hook per word (keyword method). | `feat/mnemonics` | ⬜ |
 | 7 | **🎧 Listen: conversation from your words** | Claude writes a 1/3/5-minute two-person conversation using only learned + doing-well words; plays line by line in the Filipino voice, with text on/off and saved conversations. (Added 2026-11-28 at Kaipher's request, outside the original order.) | `main` | 🧪 awaiting test |
 | 8 | **Redesign (modern layout)** | Stage 1: bottom tab bar (Today / Learn / Practice / Progress), new Today screen, launch screens for Practice and Progress, header sound + settings buttons. Stage 2: Learn deck chips + category rows, retire the ☰ menu. Stage 3: Progress + Settings screens. Mockup: `roadmap/redesign-mockup.html`. (Approved by Kaipher 2026-11-29.) | `main` | 🧪 stages 1, 2 + 3 awaiting test |
+| 9 | **📝 Listening tests** | Practice → Listening tests. Conversation tests (hear it with no text, then 6 questions) and a quick "What did you hear?" test (10 random lines). Best scores saved. Free: built from the 11 ready-made conversations written from Kaipher's 2026-11-29 backup. Paid Claude features are switched off (`PAID_AI = false`). | `main` | 🧪 awaiting test |
 
 ## Notes
 - These came from the gap analysis 2026-07-02: the app already uses active recall, spaced repetition, distributed practice, production, listening, context, grammar-judgment, fluency, interleaving-within-deck, feedback, and gamification. The list above is what it does NOT yet use.
