@@ -453,6 +453,23 @@
   .pl-item .pl-miss { margin-left: auto; color: var(--bad); font-size: .82rem; font-weight: 700; }
   .hard-hud { display: flex; gap: 14px; justify-content: center; color: var(--muted); font-size: .95rem; margin: 8px 0; }
   .hard-hud b { color: var(--text); }
+  /* 🎧 Listen: conversation built from learned words */
+  #lcPanel { display: none; margin-top: 8px; text-align: left; }
+  #homeScreen.lcing > *:not(.nav-bar):not(.deck-menu):not(#lcPanel) { display: none !important; }
+  #homeScreen.lcing #lcPanel { display: block; }
+  .lc-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; align-items: center; }
+  .lc-row .ghost-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .lc-note { color: var(--muted); font-size: 1.05rem; margin: 6px 0 10px; }
+  .lc-log { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+  .lc-line { max-width: 88%; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 2px solid transparent; cursor: pointer; }
+  .lc-line.b { align-self: flex-end; background: #2a3550; }
+  .lc-line.now { border-color: var(--accent); }
+  .lc-who { font-size: .85rem; color: var(--muted); font-weight: 700; }
+  .lc-tl { font-size: 1.3rem; font-weight: 700; }
+  .lc-en { font-size: 1.1rem; color: var(--muted); font-style: italic; margin-top: 2px; }
+  .lc-log.hide-en .lc-en, .lc-log.hide-all .lc-en, .lc-log.hide-all .lc-tl { visibility: hidden; }
+  .lc-saved { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #3a4054; font-size: 1.1rem; }
+  .lc-saved span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #chatPanel { display: none; margin-top: 8px; text-align: left; }
   #homeScreen.chatting > *:not(.nav-bar):not(.deck-menu):not(#chatPanel) { display: none !important; }
   #homeScreen.chatting #chatPanel { display: flex; flex-direction: column; }
@@ -543,6 +560,7 @@
       <button id="deckDash">📊 Dashboard</button>
       <button id="deckSchool">🎓 School</button>
       <button id="deckChat">💬 Chat with a friend</button>
+      <button id="deckLc">🎧 Listen: conversation <span class="nf-badge">🆕</span></button>
       <button id="deckHard">🧠 Hard Mode</button>
       <button id="deckPractice">🎯 Practice List <span class="nf-badge">🆕</span></button>
       <button id="deckHidden">🙈 Hidden words (<span id="hiddenCount">0</span>) <span class="nf-badge">🆕</span></button>
@@ -603,6 +621,28 @@
       <div id="schoolBody"></div>
     </div>
     <!-- 💬 Chat: text a friendly Filipino "friend" (Claude) in Tagalog; it uses your words + gently fixes grammar. -->
+    <!-- 🎧 Listen: Claude writes a conversation using ONLY the learner's known words; it plays line by line in the Filipino voice. -->
+    <div id="lcPanel">
+      <div class="add-title">🎧 Listen: a conversation from your words</div>
+      <div class="lc-note" id="lcSub"></div>
+      <div class="lc-row" id="lcLens">
+        <span class="lc-note" style="margin:0">Length:</span>
+        <button class="ghost-btn" data-min="1">1 min</button>
+        <button class="ghost-btn on" data-min="3">3 min</button>
+        <button class="ghost-btn" data-min="5">5 min</button>
+      </div>
+      <button id="lcMake" class="play-btn" style="margin:6px 0;display:block">✨ Make a new conversation</button>
+      <div class="lc-note" id="lcStatus"></div>
+      <div class="lc-row" id="lcControls" style="display:none">
+        <button class="play-btn" id="lcPlay" style="margin:0">▶ Play</button>
+        <button class="ghost-btn" id="lcBack">⏮ Back</button>
+        <button class="ghost-btn" id="lcNext">⏭ Skip</button>
+        <button class="ghost-btn" id="lcRestart">🔁 Start over</button>
+        <button class="ghost-btn" id="lcText">👁 Text: all</button>
+      </div>
+      <div class="lc-log" id="lcLog"></div>
+      <div id="lcSavedWrap"></div>
+    </div>
     <div id="chatPanel">
       <div class="add-title">💬 Chat with a friend</div>
       <div class="chat-sub" id="chatSub">Text in Tagalog — Kaibigan replies and gently fixes your grammar.</div>
@@ -3432,6 +3472,172 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     return _sayUtterance.apply(this, arguments);
   };
 })();
+// ---------- 🎧 Listen: a conversation built from the words you know ----------
+// Vocabulary = words you've learned (3+ correct) plus words you're doing well on (more right than wrong).
+// Claude writes the dialogue with your own API key (same key as Chat). Playback uses the existing speak()
+// (Google Filipino voice) one line at a time; nothing in the locked voice/sound code is changed.
+(function () {
+  const LC_SAVED = "tq_lcSaved", LINES_PER_MIN = 15, MIN_WORDS = 15;
+  const $ = id => document.getElementById(id);
+  const escH = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const lc = { minutes: 3, lines: [], i: 0, playing: false, timer: null, textMode: 0, busy: false, keep: null, lock: null };
+
+  function vocab() {
+    const en = {};
+    ["words", "sentences"].forEach(m => { try { Object.values(DECKS[m]()).forEach(c => (c.words || []).forEach(w => { en[w[0]] = w[1]; })); } catch (e) {} });
+    try { customWords.concat(customSentences).forEach(w => { en[w[0]] = w[1]; }); } catch (e) {}
+    const known = [], good = [];
+    Object.keys(progress).forEach(k => {
+      const p = progress[k] || {}; if (!en[k]) return;
+      if ((p.ok || 0) >= MASTER_AT) known.push(k);
+      else if ((p.ok || 0) >= 1 && (p.ok || 0) > (p.miss || 0)) good.push(k);
+    });
+    return { known, good, en };
+  }
+  const saved = () => { try { return JSON.parse(localStorage.getItem(LC_SAVED) || "[]"); } catch (e) { return []; } };
+  const setSaved = a => { try { localStorage.setItem(LC_SAVED, JSON.stringify(a.slice(0, 10))); } catch (e) {} };
+
+  // ----- writing the conversation (Claude API, straight from the browser like Chat does) -----
+  function systemPrompt(v, n) {
+    const list = v.known.concat(v.good).slice(0, 400).map(k => k + " = " + v.en[k]).join("\n");
+    return "You write listening-practice dialogues for a beginner who is learning Tagalog (Filipino).\n" +
+      "Write one natural, friendly, everyday conversation between two people, Ana (A) and Ben (B).\n\n" +
+      "VOCABULARY RULE (most important): build the lines from the learner's list below. Besides those, you may use only " +
+      "basic grammar glue (ang, ng, sa, si, ni, kay, mga, ay, na, at, o, pero, kasi, po, ho, ba, pa, lang, din, rin, naman, " +
+      "hindi, oo, opo, may, mayroon, wala, pronouns, question words, numbers, names) and normal verb forms of listed words. " +
+      "You may add at most 5 other common words in the whole conversation. Reuse the learner's words often: repetition is the point.\n\n" +
+      "FORMAT: exactly " + n + " lines, alternating A and B, starting with A. Each line is at most 12 words and under 110 characters. " +
+      "Output ONLY the lines, one per row, in exactly this form with no numbering, no markdown and no extra text:\n" +
+      "A | <Tagalog line> | <natural English translation>\n\n" +
+      "LEARNER'S LIST (Tagalog = English):\n" + list;
+  }
+  async function callApi(key, body, betaHeader) {
+    const headers = { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json", "anthropic-dangerous-direct-browser-access": "true" };
+    if (betaHeader) headers["anthropic-beta"] = betaHeader;
+    const r = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers, body: JSON.stringify(body) });
+    return { status: r.status, d: await r.json() };
+  }
+  async function writeConversation(n) {
+    const key = localStorage.getItem(API_KEY);
+    if (!key) return { error: "Add your Anthropic key in Settings (⚙️) first. It's the same key Chat uses." };
+    const v = vocab(), messages = [{ role: "user", content: "Write today's conversation (" + n + " lines). Pick an everyday topic that fits the learner's words." }];
+    try {
+      // Newest model first. "fallbacks" lets the API hand a declined request to another model by itself.
+      let res = await callApi(key, { model: "claude-opus-5-5", max_tokens: 16000, output_config: { effort: "medium" }, fallbacks: "default",
+        system: systemPrompt(v, n), messages }, "server-side-fallback-2026-07-01");
+      // If this key or account can't use that request, use the same model + request shape Chat already uses.
+      if (res.d && res.d.error && res.status !== 401 && res.status !== 429 && res.status < 500) {
+        console.warn("Listen: first request refused (" + (res.d.error.message || res.status) + "), retrying with the Chat model");
+        res = await callApi(key, { model: "claude-sonnet-4-6", max_tokens: 8000, system: systemPrompt(v, n), messages });
+      }
+      const d = res.d || {};
+      if (d.error) return { error: res.status === 401 ? "Your Anthropic key was rejected. Check it in Settings (⚙️)." : (d.error.message || "The request failed.") };
+      if (d.stop_reason === "refusal") return { error: "Claude declined to write this one. Try again." };
+      const text = (d.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
+      const lines = text.split("\n").map(row => row.match(/^\s*([AB])\s*\|\s*(.+?)\s*\|\s*(.+?)\s*$/)).filter(Boolean).map(m => ({ s: m[1], tl: m[2], en: m[3] }));
+      if (lines.length < 4) return { error: "The conversation came back in the wrong shape. Tap Make again." };
+      return { lines };
+    } catch (e) { return { error: e.message || "Network error. Check your connection and try again." }; }
+  }
+
+  // ----- playback -----
+  function render() {
+    const log = $("lcLog");
+    log.className = "lc-log" + (lc.textMode === 1 ? " hide-en" : lc.textMode === 2 ? " hide-all" : "");
+    log.innerHTML = lc.lines.map((l, i) => '<div class="lc-line ' + (l.s === "B" ? "b" : "a") + (i === lc.i && lc.lines.length ? " now" : "") + '" data-i="' + i + '">' +
+      '<div class="lc-who">' + (l.s === "B" ? "Ben" : "Ana") + '</div><div class="lc-tl">' + escH(l.tl) + '</div><div class="lc-en">' + escH(l.en) + '</div></div>').join("");
+    $("lcControls").style.display = lc.lines.length ? "flex" : "none";
+    $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
+    $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
+    const now = log.querySelector(".now"); if (now && lc.playing) now.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function awake(on) { // keep the screen on and the practice timer counting while listening
+    clearInterval(lc.keep); lc.keep = null;
+    try { if (lc.lock) { lc.lock.release(); lc.lock = null; } } catch (e) {}
+    if (!on) return;
+    lc.keep = setInterval(() => { try { window.dispatchEvent(new Event("keydown")); } catch (e) {} }, 5000);
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { lc.lock = l; }).catch(() => {}); } catch (e) {}
+  }
+  function playLine() {
+    clearTimeout(lc.timer);
+    if (!lc.playing) return;
+    if (lc.i >= lc.lines.length) { lc.playing = false; lc.i = 0; awake(false); render(); $("lcStatus").textContent = "✅ Done. Play it again, or make a new one."; return; }
+    render();
+    const line = lc.lines[lc.i];
+    speak(line.tl);
+    // Safety net if the "finished" signal never comes (for example when the fallback system voice is used).
+    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) + 2500);
+  }
+  function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
+  ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650); } }); // short pause between speakers
+  function play() { if (!lc.lines.length) return; lc.playing = true; awake(true); $("lcStatus").textContent = ""; playLine(); }
+  function pause() { lc.playing = false; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
+  function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; render(); if (startPlaying) play(); }
+
+  function renderSaved() {
+    const list = saved();
+    $("lcSavedWrap").innerHTML = !list.length ? "" : '<div class="add-title" style="margin-top:18px">Saved conversations</div>' +
+      list.map((c, i) => '<div class="lc-saved"><span>' + escH(c.date + " · " + c.minutes + " min · " + c.lines[0].tl) + '</span>' +
+        '<button class="ghost-btn" data-open="' + i + '">▶</button><button class="ghost-btn" data-del="' + i + '">🗑</button></div>').join("");
+  }
+  function refreshSub() {
+    const v = vocab(), n = v.known.length + v.good.length;
+    $("lcSub").textContent = n < MIN_WORDS
+      ? "You need at least " + MIN_WORDS + " words you know or are doing well on. You have " + n + ". Keep practicing and come back."
+      : "Uses " + v.known.length + " words you know and " + v.good.length + " you're doing well on. Nothing else, except small grammar words.";
+    $("lcMake").disabled = n < MIN_WORDS || lc.busy;
+  }
+
+  $("lcLens").onclick = e => {
+    const m = e.target.dataset && e.target.dataset.min; if (!m) return;
+    lc.minutes = +m; $("lcLens").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.min === m));
+  };
+  $("lcMake").onclick = async () => {
+    if (lc.busy) return;
+    lc.busy = true; pause(); refreshSub();
+    $("lcStatus").textContent = "✍️ Writing your conversation… this can take up to a minute.";
+    const res = await writeConversation(lc.minutes * LINES_PER_MIN);
+    lc.busy = false; refreshSub();
+    if (res.error) { $("lcStatus").textContent = "⚠️ " + res.error; return; }
+    setSaved([{ date: todayStr(), minutes: lc.minutes, lines: res.lines }].concat(saved()));
+    renderSaved();
+    $("lcStatus").textContent = "";
+    load(res.lines, true);
+  };
+  $("lcPlay").onclick = () => { lc.playing ? pause() : play(); };
+  $("lcBack").onclick = () => { lc.i = Math.max(0, lc.i - 1); lc.playing ? playLine() : render(); };
+  $("lcNext").onclick = () => { lc.i = Math.min(lc.lines.length - 1, lc.i + 1); lc.playing ? playLine() : render(); };
+  $("lcRestart").onclick = () => { lc.i = 0; play(); };
+  $("lcText").onclick = () => { lc.textMode = (lc.textMode + 1) % 3; render(); };
+  $("lcLog").onclick = e => { const el = e.target.closest(".lc-line"); if (!el) return; lc.i = +el.dataset.i; play(); }; // tap a line to play from there
+  $("lcSavedWrap").onclick = e => {
+    const d = e.target.dataset || {}, list = saved();
+    if (d.open != null && list[+d.open]) { load(list[+d.open].lines, true); window.scrollTo(0, 0); }
+    if (d.del != null) { list.splice(+d.del, 1); setSaved(list); renderSaved(); }
+  };
+
+  function showLc() {
+    hidePanels();
+    $("homeScreen").classList.add("lcing");
+    document.querySelectorAll("#deckMenu button").forEach(b => b.classList.remove("active"));
+    $("deckLc").classList.add("active");
+    setSection("🎧 Listen");
+    refreshSub(); renderSaved(); render();
+    saveView("lc");
+    if (typeof flagNewFeature === "function") flagNewFeature("Listen — conversation from your words");
+  }
+  function hideLc() {
+    if (!$("homeScreen").classList.contains("lcing")) return;
+    pause();
+    $("homeScreen").classList.remove("lcing");
+    $("deckLc").classList.remove("active");
+  }
+  // Every other screen records itself with saveView(...) when it opens, so that is the one place to close this panel.
+  const _saveView = saveView;
+  saveView = function (v) { if (v !== "lc") hideLc(); return _saveView.apply(this, arguments); };
+  $("deckLc").onclick = showLc;
+  document.addEventListener("visibilitychange", () => { if (document.hidden && lc.playing) pause(); });
+})();
 document.getElementById("homeBtn").onclick = goHome;
 document.getElementById("startHereBtn").onclick = smartStart;
 // Endless, no-stakes cool-down: only words you already know, misses never demote them.
@@ -4955,7 +5161,7 @@ restoreView(); // reopen whatever view you were on before a refresh (home, a pan
   // any real interaction counts as "still practicing"
   // Owner request: only count real practice — quiz, games, speaking, listening, chat, lessons.
   // Browsing home, word lists, stats, settings or add-words never counts.
-  const PRACTICE_SCREENS = ["quizScreen", "speakPanel", "chatPanel", "hardPanel", "schoolPanel",
+  const PRACTICE_SCREENS = ["quizScreen", "speakPanel", "chatPanel", "hardPanel", "schoolPanel", "lcPanel",
     "matchPanel", "listenPanel", "rushPanel", "hangmanPanel", "memPanel"];
   const onPracticeScreen = () => PRACTICE_SCREENS.some(id => {
     const el = document.getElementById(id);
