@@ -472,6 +472,26 @@
   #homeScreen.t-today #tabToday, #homeScreen.t-practice #tabPractice, #homeScreen.t-progress #tabProgress { display: block; }
   /* the practice-timer pill is pinned to the top right, so the header sits below it */
   #homeScreen .nav-bar { margin-top: 44px; }
+  /* ===== Redesign stage 3: Settings screen ===== */
+  #tabSettings { display: none; text-align: left; }
+  #homeScreen.t-settings > *:not(.nav-bar):not(.deck-menu):not(#tabSettings) { display: none !important; }
+  #homeScreen.t-settings #tabSettings { display: block; }
+  #settingsBox, #settingsBtn { display: none !important; } /* the old box and button: their controls moved into the Settings screen */
+  #tabSettings .tp-card { padding: 6px 16px; }
+  .st-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid #343a4a; font-size: 1.15rem; }
+  .st-row:first-child { border-top: 0; }
+  .st-row.st-wrap { flex-wrap: wrap; justify-content: flex-start; }
+  .st-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+  .st-row > span:first-child { white-space: nowrap; }
+  .st-key { padding: 13px 0; border-top: 1px solid #343a4a; font-size: 1.15rem; } .st-key:first-child { border-top: 0; }
+  .st-note { color: var(--muted); font-size: 1rem; margin: 2px 0 8px; }
+  .st-keyrow { display: flex; gap: 8px; align-items: center; }
+  .st-ok { color: var(--good); font-weight: 700; font-size: 1rem; } .st-off { color: var(--muted); font-size: 1rem; }
+  #tabSettings select { font: inherit; font-size: 1.05rem; padding: 9px 10px; border-radius: 10px; border: 0; background: #323a52; color: var(--text); max-width: 190px; text-overflow: ellipsis; }
+  #tabSettings input[type=password] { flex: 1; min-width: 0; width: auto; font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 10px; border: 1px solid #3a4054; background: transparent; color: inherit; }
+  #tabSettings .ghost-btn { font-size: 1.05rem; padding: 9px 14px; }
+  #tabSettings #importBox { max-width: none; margin: 0 0 12px; }
+  #tabSettings #resetBtn { color: var(--bad); border-color: rgba(247,95,95,.5); }
   /* ===== Redesign stage 2: Learn screen ===== */
   #menuBtn { display: none; } /* everything from the ☰ menu now lives in the tabs, the deck buttons below, or the header */
   #deckChips { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 14px; padding-bottom: 2px; scrollbar-width: none; }
@@ -518,6 +538,15 @@
   .tp-day { text-align: center; color: var(--muted); font-size: .95rem; font-weight: 700; }
   .tp-day i { display: block; width: 36px; height: 36px; border-radius: 11px; background: #323a52; margin-bottom: 6px; }
   .tp-day.full i { background: var(--good); } .tp-day.some i { background: rgba(62,207,110,.4); }
+  /* Listen: floating player (owner request 2026-11-29) so Pause and Speed are always in reach while scrolling */
+  #lcMini { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); max-width: 560px; margin: 0 auto; z-index: 49;
+    display: flex; gap: 8px; padding: 8px; background: rgba(30,34,44,.97); border: 1px solid #343a4a; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  #lcMini[hidden] { display: none; }
+  #lcMini button { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; font-weight: 700; padding: 13px 4px; border-radius: 14px; border: 0; background: #343a4a; color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #lcMini #lcMiniPlay { flex: 1.6; background: var(--accent); color: #fff; }
+  #lcMini #lcMiniSpeed { flex: 1.7; font-size: 1rem; }
+  #lcMini button[data-b="lcBack"], #lcMini button[data-b="lcNext"] { flex: .7; }
+  #homeScreen.lcing #lcPanel { padding-bottom: 80px; }
   /* 🎧 Listen: conversation built from learned words */
   #lcPanel { display: none; margin-top: 8px; text-align: left; }
   #homeScreen.lcing > *:not(.nav-bar):not(.deck-menu):not(#lcPanel) { display: none !important; }
@@ -695,6 +724,41 @@
     <div id="tabToday"></div>
     <div id="tabPractice"></div>
     <div id="tabProgress"></div>
+    <!-- Redesign stage 3: Settings screen. The existing controls are MOVED into these slots at start-up (same elements,
+         same handlers), so every setting behaves exactly as before. -->
+    <div id="tabSettings">
+      <div class="lc-row" style="margin:0 0 4px;justify-content:space-between"><div class="tp-h" style="margin:4px 2px">Sound</div><button class="ghost-btn" id="setDone" type="button">✓ Done</button></div>
+      <div class="tp-card">
+        <div class="st-row"><span>Sound mode</span><button id="setSoundBtn" class="ghost-btn sound-mode-btn" type="button">🎵 Music</button></div>
+        <div class="st-row"><span>Quiz voice speed</span><button id="setSpeedBtn" class="ghost-btn" type="button"></button></div>
+        <div class="st-row"><span>Win sound</span><span class="st-ctl" id="slotWinSound"></span></div>
+        <div class="st-row st-wrap" id="slotSoundFiles"></div>
+      </div>
+      <div class="tp-h">Practice</div>
+      <div class="tp-card">
+        <div class="st-row"><span>Answer mode</span><span class="st-ctl" id="slotMode"></span></div>
+        <div class="st-row"><span>New words in play</span><span class="st-ctl" id="slotNewCap"></span></div>
+        <div class="st-row"><span>Reverse cards</span><span class="st-ctl" id="slotRev"></span></div>
+        <div class="st-row"><span>Example sentences</span><span class="st-ctl" id="slotPhrase"></span></div>
+        <div class="st-row"><span>Daily practice goal</span><button id="setGoalBtn" class="ghost-btn" type="button"></button></div>
+      </div>
+      <div class="tp-h">Keys</div>
+      <div class="tp-card">
+        <div class="st-key"><b>Claude key</b> <span id="setClaudeStatus"></span>
+          <div class="st-note">For Chat, Listen and typo checking. Starts with sk-ant-. To remove it, tap Save key with the box empty.</div>
+          <div class="st-keyrow" id="slotClaudeKey"></div></div>
+        <div class="st-key"><b>Google voice key</b> <span id="setGoogleStatus"></span>
+          <div class="st-note">Optional: real male and female voices in Listen. Starts with AIza. To remove it, tap Save key with the box empty.</div>
+          <div class="st-keyrow"><input type="password" id="setGKeyIn" placeholder="AIza…" autocomplete="off" autocapitalize="off"><button class="ghost-btn" id="setGKeySave" type="button">Save key</button></div></div>
+      </div>
+      <div class="tp-h">Your words and data</div>
+      <div class="tp-card">
+        <div class="st-row st-wrap" id="slotData"></div>
+        <div id="slotImportBox"></div>
+        <div class="st-row"><span>Erase all progress</span><span class="st-ctl" id="slotReset"></span></div>
+      </div>
+      <div class="st-note" id="setStatus" style="text-align:center;margin-top:12px"></div>
+    </div>
     <!-- 🎧 Listen: Claude writes a conversation using ONLY the learner's known words; it plays line by line in the Filipino voice. -->
     <div id="lcPanel">
       <div class="add-title">🎧 Listen: a conversation from your words</div>
@@ -979,6 +1043,13 @@
     <button type="button" data-tab="practice"><span>🎮</span>Practice</button>
     <button type="button" data-tab="progress"><span>📊</span>Progress</button>
   </nav>
+  <!-- Listen: floating player; each button presses the matching control on the Listen screen -->
+  <div id="lcMini" hidden>
+    <button type="button" data-b="lcBack" aria-label="Back one line">⏮</button>
+    <button type="button" data-b="lcPlay" id="lcMiniPlay">▶ Play</button>
+    <button type="button" data-b="lcNext" aria-label="Skip one line">⏭</button>
+    <button type="button" data-b="lcSpeed" id="lcMiniSpeed">🐢 Slow</button>
+  </div>
 
 <script>
 /* inlined: practicetag.js */
@@ -3772,6 +3843,10 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     log.innerHTML = lc.lines.map((l, i) => '<div class="lc-line ' + (l.s === "B" ? "b" : "a") + (i === lc.i && lc.lines.length ? " now" : "") + '" data-i="' + i + '">' +
       '<div class="lc-who">' + (l.s === "B" ? "👨 Ben" : "👩 Ana") + '</div><div class="lc-tl">' + escH(l.tl) + '</div><div class="lc-en">' + escH(l.en) + '</div></div>').join("");
     $("lcControls").style.display = lc.lines.length ? "flex" : "none";
+    const hsEl = $("homeScreen");
+    $("lcMini").hidden = !(lc.lines.length && hsEl.classList.contains("lcing") && hsEl.style.display !== "none");
+    $("lcMiniPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
+    $("lcMiniSpeed").textContent = LC_SPEEDS[lc.speedIdx].label;
     $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
     $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
     $("lcSpeed").textContent = LC_SPEEDS[lc.speedIdx].label.split(" ")[0] + " Speed: " + LC_SPEEDS[lc.speedIdx].label.replace(/^\S+ /, "");
@@ -3857,6 +3932,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     $("lcStatus").textContent = "✅ Key saved on this device. Pick a length and tap Make.";
     refreshSub();
   };
+  $("lcMini").onclick = e => { const b = e.target.closest("button"); if (b) $(b.dataset.b).click(); };
   $("lcPlay").onclick = () => { lc.playing ? pause() : play(); };
   $("lcBack").onclick = () => { lc.i = Math.max(0, lc.i - 1); lc.playing ? playLine() : render(); };
   $("lcNext").onclick = () => { lc.i = Math.min(lc.lines.length - 1, lc.i + 1); lc.playing ? playLine() : render(); };
@@ -3915,6 +3991,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     if (!$("homeScreen").classList.contains("lcing")) return;
     pause();
     $("homeScreen").classList.remove("lcing");
+    $("lcMini").hidden = true;
     $("deckLc").classList.remove("active");
   }
   // Every other screen records itself with saveView(...) when it opens, so that is the one place to close this panel.
@@ -3928,11 +4005,11 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
 // tabs are new launch screens. The ☰ menu still works. No sound/voice code is involved.
 (function () {
   const $ = id => document.getElementById(id), hs = $("homeScreen"), bar = $("tabBar");
-  const TABS = ["today", "learn", "practice", "progress"], LABEL = { today: "🏠 Today", practice: "🎮 Practice", progress: "📊 Progress" };
-  let curTab = "learn", tabAtQuizStart = null;
+  const TABS = ["today", "learn", "practice", "progress"], LABEL = { today: "🏠 Today", practice: "🎮 Practice", progress: "📊 Progress", settings: "⚙️ Settings" };
+  let curTab = "learn", tabAtQuizStart = null, tabBeforeSettings = "today";
   const safe = (fn, dflt) => { try { return fn(); } catch (e) { return dflt; } };
 
-  function clearTabs() { TABS.forEach(t => hs.classList.remove("t-" + t)); }
+  function clearTabs() { TABS.concat("settings").forEach(t => hs.classList.remove("t-" + t)); }
   function setActive(t) { curTab = t; bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); }
   // which tab a saved view belongs to (so the right tab stays lit inside Chat, Dashboard, a game, …)
   const tabOf = v => v.indexOf("tab:") === 0 ? v.slice(4) : /^(lc|speak|chat|hard|school|games|game:)/.test(v) ? "practice" : /^(learned|dash|practice|hidden)/.test(v) ? "progress" : "learn";
@@ -3941,12 +4018,13 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   saveView = function (v) { const str = String(v); if (str.indexOf("tab:") !== 0) clearTabs(); setActive(tabOf(str)); return _saveView.apply(this, arguments); };
 
   function showTab(t) {
+    if (t === "settings" && TABS.indexOf(curTab) >= 0) tabBeforeSettings = curTab; // where ✓ Done goes back to
     hidePanels();                 // closes whatever is open and leaves the Learn (category) view showing
     window.scrollTo(0, 0);
     if (t === "learn") { safe(renderHome); return; }
     hs.classList.add("t-" + t);
     setSection(LABEL[t]);
-    ({ today: renderToday, practice: renderPractice, progress: renderProgress })[t]();
+    ({ today: renderToday, practice: renderPractice, progress: renderProgress, settings: renderSettings })[t]();
     saveView("tab:" + t);
   }
 
@@ -4023,7 +4101,39 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("deckChips").onclick = e => { const b = e.target.closest("button"); if (b) $(b.dataset.btn).click(); };
   const _renderHome = renderHome;
   renderHome = function () { const r = _renderHome.apply(this, arguments); safe(syncChips); return r; };
-  $("hdrSettingsBtn").onclick = () => $("deckSettings").click();
+  $("hdrSettingsBtn").onclick = () => showTab("settings");
+
+  // ----- Settings screen (stage 3) -----
+  // Move the existing controls into their slots once. They keep their ids and handlers, so nothing about how a
+  // setting works has changed: only where it sits.
+  (function buildSettings() {
+    const put = (slot, ids) => ids.forEach(id => { const el = $(id), to = $(slot); if (el && to) to.appendChild(el); });
+    put("slotWinSound", ["soundSelect", "previewSoundBtn"]);
+    put("slotSoundFiles", ["soundFile", "addSoundBtn", "deleteSoundBtn"]);
+    put("slotMode", ["modeSelect"]); put("slotNewCap", ["newCapSelect"]); put("slotRev", ["revSelect"]); put("slotPhrase", ["phraseSelect"]);
+    put("slotClaudeKey", ["apiKeyInput", "saveKeyBtn"]);
+    put("slotData", ["importBtn", "exportBtn", "importBackupBtn", "backupFile"]);
+    put("slotImportBox", ["importBox"]); put("slotReset", ["resetBtn"]);
+    safe(() => { $("apiKeyInput").placeholder = "sk-ant-…"; $("importBtn").textContent = "＋ Add words in bulk"; });
+  })();
+  function renderSettings() {
+    const mark = (id, has) => { $(id).className = has ? "st-ok" : "st-off"; $(id).textContent = has ? "· Saved ✓" : "· Not set"; };
+    mark("setClaudeStatus", !!localStorage.getItem(API_KEY));
+    mark("setGoogleStatus", !!localStorage.getItem("tq_gcloudKey"));
+    $("setSpeedBtn").textContent = safe(() => TTS_SPEEDS[ttsSpeedIdx].label, "Speed");
+    $("setGoalBtn").textContent = (+(localStorage.getItem("tt_goalMin") || 60)) + " min";
+  }
+  $("setDone").onclick = () => showTab(tabBeforeSettings);
+  $("setSpeedBtn").onclick = () => { $("speedBtn").click(); renderSettings(); };
+  $("setGoalBtn").onclick = () => { $("ttSet").click(); renderSettings(); };
+  $("saveKeyBtn").addEventListener("click", () => setTimeout(renderSettings, 0)); // runs after the existing save handler
+  $("setGKeySave").onclick = () => {
+    const k = $("setGKeyIn").value.trim();
+    if (!k) { localStorage.removeItem("tq_gcloudKey"); localStorage.setItem("tq_lcVoiceMode", "standard"); $("setStatus").textContent = "Google voice key removed. Listen uses the Standard voices."; }
+    else if (!/^AIza[\w-]{20,}$/.test(k)) { $("setStatus").textContent = "⚠️ That doesn't look like a Google key. It should start with AIza"; return; }
+    else { localStorage.setItem("tq_gcloudKey", k); $("setStatus").textContent = "✅ Google voice key saved. Turn the voices on in Listen with the Voices button."; }
+    $("setGKeyIn").value = ""; renderSettings();
+  };
 
   // The tab bar hides during a quiz (the quiz has its own bottom bar) and comes back afterwards, on the tab you left.
   new MutationObserver(() => {
