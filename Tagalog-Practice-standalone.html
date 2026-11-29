@@ -1063,6 +1063,17 @@ const WORD_CATEGORIES = {
       ["daw","they say / reportedly"]
     ]
   },
+  // Markers: the tiny words that hold a Tagalog sentence together. They have no single English word,
+  // so each meaning says what the word DOES, and each has an example sentence in PHRASES.
+  "Markers": {
+    emoji: "📌",
+    words: [
+      ["ang","the / marks the main person or thing"],["ng","of / marks the object"],
+      ["sa","to / at / in"],["si","name marker / marks a person's name"],
+      ["ni","of (a person) / belonging to (a person)"],["kay","to (a person) / for (a person)"],
+      ["ay","is / are"],["rin","also / too (after a vowel sound)"]
+    ]
+  },
   "Useful Words": {
     emoji: "✅",
     words: [
@@ -1808,6 +1819,14 @@ const JUDGE_CATEGORIES = {
 // Only words listed here show a phrase; everything else just skips it.
 
 const PHRASES = {
+  "ang": ["Ang bata ay kumakain.", "The child is eating."],
+  "ng": ["Kumakain ako ng kanin.", "I am eating rice."],
+  "sa": ["Pupunta ako sa bahay.", "I will go to the house."],
+  "si": ["Si Maria ay maganda.", "Maria is beautiful."],
+  "ni": ["Ito ang bahay ni Ben.", "This is Ben's house."],
+  "kay": ["Ibigay mo ito kay Ana.", "Give this to Ana."],
+  "ay": ["Ako ay masaya.", "I am happy."],
+  "rin": ["Gutom ako. Ako rin!", "I'm hungry. Me too!"],
   "aso": ["Malaki ang aso.", "The dog is big."],
   "pusa": ["Natutulog ang pusa.", "The cat is sleeping."],
   "bahay": ["Maganda ang bahay.", "The house is beautiful."],
