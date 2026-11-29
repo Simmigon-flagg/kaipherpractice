@@ -538,6 +538,19 @@
   .tp-day { text-align: center; color: var(--muted); font-size: .95rem; font-weight: 700; }
   .tp-day i { display: block; width: 36px; height: 36px; border-radius: 11px; background: #323a52; margin-bottom: 6px; }
   .tp-day.full i { background: var(--good); } .tp-day.some i { background: rgba(62,207,110,.4); }
+  /* Listen: guided steps (key words -> listen -> read -> check) */
+  #lcGuide { display: none; background: var(--card); border-radius: 20px; padding: 16px; margin: 12px 0; }
+  .lc-steps { display: flex; gap: 6px; margin-bottom: 12px; }
+  .lc-steps span { flex: 1; height: 8px; border-radius: 4px; background: #343a4a; }
+  .lc-steps span.done { background: var(--good); } .lc-steps span.on { background: var(--accent); }
+  .lc-gt { font-size: 1.25rem; font-weight: 800; } .lc-gs { color: var(--muted); font-size: 1.08rem; margin: 4px 0 12px; }
+  .lc-words { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .lc-words button, .lc-opts button { display: flex; justify-content: space-between; gap: 12px; text-align: left; width: 100%; background: #323a52; border: 2px solid transparent; color: var(--text);
+    font: inherit; font-size: 1.15rem; padding: 12px 14px; border-radius: 14px; cursor: pointer; }
+  .lc-words button span { color: var(--muted); }
+  .lc-opts { display: flex; flex-direction: column; gap: 8px; }
+  .lc-opts button.right { border-color: var(--good); background: rgba(62,207,110,.18); } .lc-opts button.wrong { border-color: var(--bad); background: rgba(247,95,95,.18); }
+  #lcGuide .play-btn { margin: 0; } #lcGuide .lc-row { margin: 12px 0 0; }
   /* Listen: floating player (owner request 2026-11-29) so Pause and Speed are always in reach while scrolling */
   #lcMini { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); max-width: 560px; margin: 0 auto; z-index: 49;
     display: flex; gap: 8px; padding: 8px; background: rgba(30,34,44,.97); border: 1px solid #343a4a; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
@@ -786,9 +799,16 @@
         <button class="ghost-btn on" data-min="3">3 min</button>
         <button class="ghost-btn" data-min="5">5 min</button>
       </div>
+      <div class="lc-row" id="lcLevels">
+        <span class="lc-note" style="margin:0">Level:</span>
+        <button class="ghost-btn on" data-lv="easy">Easy</button>
+        <button class="ghost-btn" data-lv="medium">Medium</button>
+        <button class="ghost-btn" data-lv="natural">Natural</button>
+      </div>
       <div class="lc-note" id="lcSpend"></div>
       <button id="lcMake" class="play-btn" style="margin:6px 0;display:block">✨ Make a new conversation</button>
       <div class="lc-note" id="lcStatus"></div>
+      <div id="lcGuide"></div>
       <div class="lc-row" id="lcControls" style="display:none">
         <button class="play-btn" id="lcPlay" style="margin:0">▶ Play</button>
         <button class="ghost-btn" id="lcBack">⏮ Back</button>
@@ -3784,7 +3804,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   function estimate(n, v) {
     const sp = spend();
     if (sp.lines >= 15) { const c = sp.total / sp.lines * n; return { lo: c * 0.8, hi: c * 1.25, real: true }; }
-    const p = PRICES["claude-opus-5-5"], inTok = systemPrompt(v, n).length / 3.2, outTok = n * 38 + 2500; // 2500 = allowance for the model's thinking
+    const p = PRICES["claude-opus-5-5"], inTok = systemPrompt(v, n).length / 3.2, outTok = n * 38 + 2500 + 350; // 2500 = allowance for the model's thinking, 350 = key words + questions
     const c = (inTok * p[0] + outTok * p[1]) / 1e6;
     return { lo: c * 0.6, hi: c * 1.5, real: false };
   }
@@ -3792,6 +3812,13 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   const setSaved = a => { try { localStorage.setItem(LC_SAVED, JSON.stringify(a.slice(0, 10))); } catch (e) {} };
 
   // ----- writing the conversation (Claude API, straight from the browser like Chat does) -----
+  // Level sets how long the lines are. Every level starts simple and builds (see EASY START in the prompt).
+  const LEVELS = {
+    easy: { rule: "EASY. Every line is 3 to 6 words. One idea per line. Use the most common words and repeat the key words many times." },
+    medium: { rule: "MEDIUM. Lines are 5 to 9 words. Simple sentences, with some repetition of key words." },
+    natural: { rule: "NATURAL. Lines are up to 12 words and flow like a real conversation." },
+  };
+  lc.level = LEVELS[localStorage.getItem("tq_lcLevel")] ? localStorage.getItem("tq_lcLevel") : "easy";
   function systemPrompt(v, n) {
     const list = v.known.concat(v.good).slice(0, 400).map(k => k + " = " + v.en[k]).join("\n");
     return "You write listening-practice dialogues for a beginner who is learning Tagalog (Filipino).\n" +
@@ -3800,9 +3827,15 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
       "basic grammar glue (ang, ng, sa, si, ni, kay, mga, ay, na, at, o, pero, kasi, po, ho, ba, pa, lang, din, rin, naman, " +
       "hindi, oo, opo, may, mayroon, wala, pronouns, question words, numbers, names) and normal verb forms of listed words. " +
       "You may add at most 5 other common words in the whole conversation. Reuse the learner's words often: repetition is the point.\n\n" +
-      "FORMAT: exactly " + n + " lines, alternating A and B, starting with A. Each line is at most 12 words and under 110 characters. " +
-      "Output ONLY the lines, one per row, in exactly this form with no numbering, no markdown and no extra text:\n" +
-      "A | <Tagalog line> | <natural English translation>\n\n" +
+      "LEVEL: " + LEVELS[lc.level].rule + "\n" +
+      "EASY START: the first quarter of the lines must be the shortest and simplest (greetings and one-idea sentences), then the lines slowly get longer.\n\n" +
+      "FORMAT: output ONLY rows in the three forms below, in this order, with no numbering, no markdown and no extra text.\n" +
+      "1) Exactly 6 key-word rows: the 6 most important words or short phrases of this conversation, taken from the learner's list when possible:\n" +
+      "W | <Tagalog word> | <English meaning>\n" +
+      "2) Exactly " + n + " dialogue rows, alternating A and B, starting with A. Each line is under 110 characters:\n" +
+      "A | <Tagalog line> | <natural English translation>\n" +
+      "3) Exactly 3 question rows that check understanding of the conversation. Question and answers are in simple English; the answers are short:\n" +
+      "Q | <question> | <correct answer> | <wrong answer> | <wrong answer>\n\n" +
       "LEARNER'S LIST (Tagalog = English):\n" + list;
   }
   async function callApi(key, body, betaHeader) {
@@ -3832,7 +3865,10 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
       const cost = costOf(d, "claude-opus-5-5");
       try { const sp = spend(); sp.total += cost; sp.convos += 1; sp.lines += Math.max(lines.length, 1); localStorage.setItem(LC_SPEND, JSON.stringify(sp)); } catch (e) {}
       if (lines.length < 4) return { error: "The conversation came back in the wrong shape (charged " + money(cost) + "). Tap Make again." };
-      return { lines, cost };
+      const rows = text.split("\n").map(r => r.split("|").map(x => x.trim()));
+      const words = rows.filter(r => r[0] === "W" && r.length >= 3 && r[1] && r[2]).slice(0, 8).map(r => ({ tl: r[1], en: r[2] }));
+      const qs = rows.filter(r => r[0] === "Q" && r.length >= 5 && r[1] && r[2]).slice(0, 4).map(r => ({ q: r[1], right: r[2], wrong: [r[3], r[4]].filter(Boolean) }));
+      return { lines, words, qs, cost };
     } catch (e) { return { error: e.message || "Network error. Check your connection and try again." }; }
   }
 
@@ -3865,7 +3901,12 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   function playLine() {
     clearTimeout(lc.timer);
     if (!lc.playing) return;
-    if (lc.i >= lc.lines.length) { lc.playing = false; lc.i = 0; awake(false); render(); $("lcStatus").textContent = "✅ Done. Play it again, or make a new one."; return; }
+    if (lc.i >= lc.lines.length) {
+      lc.playing = false; lc.i = 0; awake(false); render();
+      if (lc.steps) { lc.stepDone = true; renderGuide(); $("lcGuide").scrollIntoView({ block: "center", behavior: "smooth" }); }
+      else $("lcStatus").textContent = "✅ Done. Play it again, or make a new one.";
+      return;
+    }
     render();
     const line = lc.lines[lc.i];
     if (lc.voiceMode === "google" && gKey()) { lc.timer = setTimeout(advance, 20000); playGoogle(lc.i); return; } // real timer is set once the clip starts
@@ -3881,10 +3922,71 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   function pause() { lc.playing = false; lc.seq++; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
   function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; lc.clips = {}; render(); if (startPlaying) play(); }
 
+  // ----- Guided listening: key words -> listen with no text -> with Tagalog -> with English -> quick check -----
+  // Each step is a proven listening technique: preview vocabulary, listen before reading, repeat the same passage,
+  // then test recall. lc.steps = the steps this conversation has (older saved ones have no key words or questions).
+  const STEP = {
+    words: { t: "Learn the key words", s: "Tap a word to hear it. These come up in the conversation." },
+    ear: { t: "Just listen", s: "No text this time. Don't chase every word: get the general idea.", text: 2 },
+    read: { t: "Listen and read the Tagalog", s: "Same conversation, now with the Tagalog words showing.", text: 1 },
+    full: { t: "Listen with the English", s: "One more time, with the meaning under each line.", text: 0 },
+    check: { t: "Quick check", s: "Three questions about what you heard." },
+    end: { t: "Done! 🎉", s: "Hearing this same conversation again tomorrow helps it stick. It's saved below, and replaying it is free." },
+  };
+  function startGuided(conv) {
+    load(conv.lines, false);
+    lc.conv = conv; lc.stepDone = false; lc.qi = 0; lc.score = 0;
+    lc.steps = [].concat(conv.words && conv.words.length ? ["words"] : [], ["ear", "read", "full"], conv.qs && conv.qs.length ? ["check"] : [], ["end"]);
+    lc.si = 0;
+    enterStep();
+  }
+  function enterStep() {
+    const k = lc.steps[lc.si]; lc.stepDone = false;
+    if (STEP[k].text != null) { lc.textMode = STEP[k].text; lc.i = 0; play(); } else pause();
+    if (k === "check") { lc.qi = 0; lc.score = 0; shuffleQ(); }
+    renderGuide(); render();
+    $("lcGuide").scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  function shuffleQ() { const q = lc.conv.qs[lc.qi]; lc.opts = [q.right].concat(q.wrong).sort(() => Math.random() - 0.5); lc.picked = null; }
+  function renderGuide() {
+    const g = $("lcGuide");
+    if (!lc.steps || !lc.lines.length) { g.style.display = "none"; return; }
+    g.style.display = "block";
+    const k = lc.steps[lc.si], n = lc.steps.length - 1, isListen = STEP[k].text != null;
+    let body = "";
+    if (k === "words") body = '<div class="lc-words">' + lc.conv.words.map((w, i) => '<button type="button" data-w="' + i + '"><b>🔊 ' + escH(w.tl) + '</b><span>' + escH(w.en) + '</span></button>').join("") + '</div>' +
+      '<button class="play-btn" type="button" data-g="next">▶ Start listening</button>';
+    else if (isListen) body = lc.stepDone
+      ? '<div class="lc-row"><button class="play-btn" type="button" data-g="next">Next step ▶</button><button class="ghost-btn" type="button" data-g="again">🔁 Hear it again</button></div>'
+      : '<div class="lc-gs" style="margin:0">Playing… the Pause and Speed buttons are at the bottom of the screen.</div>';
+    else if (k === "check") { const q = lc.conv.qs[lc.qi];
+      body = '<div class="lc-gs" style="color:var(--text);font-weight:700">' + (lc.qi + 1) + ' of ' + lc.conv.qs.length + ': ' + escH(q.q) + '</div><div class="lc-opts">' +
+        lc.opts.map((o, i) => '<button type="button" data-a="' + i + '" class="' + (lc.picked == null ? "" : o === q.right ? "right" : i === lc.picked ? "wrong" : "") + '">' + escH(o) + '</button>').join("") + '</div>'; }
+    else body = (lc.conv.qs && lc.conv.qs.length ? '<div class="lc-gs" style="color:var(--text);font-weight:700">You got ' + lc.score + ' of ' + lc.conv.qs.length + ' right.</div>' : "") +
+      '<div class="lc-row"><button class="play-btn" type="button" data-g="restart">🔁 Do it again</button><button class="ghost-btn" type="button" data-g="free">Just listen freely</button></div>';
+    g.innerHTML = '<div class="lc-steps">' + lc.steps.slice(0, n).map((x, i) => '<span class="' + (i < lc.si ? "done" : i === lc.si ? "on" : "") + '"></span>').join("") + '</div>' +
+      '<div class="lc-gt">' + (k === "end" ? "" : "Step " + (lc.si + 1) + " of " + n + ": ") + STEP[k].t + '</div><div class="lc-gs">' + STEP[k].s + '</div>' + body +
+      (k === "end" ? "" : '<div class="lc-row"><button class="ghost-btn" type="button" data-g="free" style="font-size:1rem">Skip the steps</button></div>');
+  }
+  $("lcGuide").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.w != null) { speak(lc.conv.words[+d.w].tl); return; }
+    if (d.a != null) {
+      if (lc.picked != null) return;
+      const q = lc.conv.qs[lc.qi]; lc.picked = +d.a; if (lc.opts[lc.picked] === q.right) lc.score++;
+      renderGuide();
+      setTimeout(() => { if (lc.steps && lc.steps[lc.si] === "check") { if (++lc.qi >= lc.conv.qs.length) { lc.si++; enterStep(); } else { shuffleQ(); renderGuide(); } } }, 1300);
+      return;
+    }
+    if (d.g === "next") { lc.si = Math.min(lc.si + 1, lc.steps.length - 1); enterStep(); }
+    else if (d.g === "again") enterStep();
+    else if (d.g === "restart") startGuided(lc.conv);
+    else if (d.g === "free") { lc.steps = null; lc.textMode = 0; renderGuide(); render(); }
+  };
   function renderSaved() {
     const list = saved();
     $("lcSavedWrap").innerHTML = !list.length ? "" : '<div class="add-title" style="margin-top:18px">Saved conversations</div>' +
-      list.map((c, i) => '<div class="lc-saved"><span>' + escH(c.date + " · " + c.minutes + " min · " + c.lines[0].tl) + '</span>' +
+      list.map((c, i) => '<div class="lc-saved"><span>' + escH(c.date + " · " + c.minutes + " min" + (c.level ? " · " + c.level : "") + " · " + c.lines[0].tl) + '</span>' +
         '<button class="ghost-btn" data-open="' + i + '">▶</button><button class="ghost-btn" data-del="' + i + '">🗑</button></div>').join("");
   }
   function refreshSub() {
@@ -3892,6 +3994,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     $("lcSub").textContent = n < MIN_WORDS
       ? "You need at least " + MIN_WORDS + " words you know or are doing well on. You have " + n + ". Keep practicing and come back."
       : "Uses " + v.known.length + " words you know and " + v.good.length + " you're doing well on. Nothing else, except small grammar words.";
+    $("lcLevels").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.lv === lc.level));
     const hasKey = !!localStorage.getItem(API_KEY);
     $("lcKeyBox").style.display = hasKey ? "none" : "block"; // Settings is hidden while this screen is open, so ask for the key here
     $("lcMake").disabled = n < MIN_WORDS || lc.busy || !hasKey;
@@ -3907,6 +4010,10 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
       ". Replaying a saved one is free.";
   }
 
+  $("lcLevels").onclick = e => {
+    const lv = e.target.dataset && e.target.dataset.lv; if (!lv) return;
+    lc.level = lv; localStorage.setItem("tq_lcLevel", lv); refreshSub();
+  };
   $("lcLens").onclick = e => {
     const m = e.target.dataset && e.target.dataset.min; if (!m) return;
     lc.minutes = +m; $("lcLens").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.min === m));
@@ -3918,11 +4025,12 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     const res = await writeConversation(lc.minutes * LINES_PER_MIN);
     lc.busy = false; refreshSub();
     if (res.error) { $("lcStatus").textContent = "⚠️ " + res.error; return; }
-    setSaved([{ date: todayStr(), minutes: lc.minutes, lines: res.lines }].concat(saved()));
+    const conv = { date: todayStr(), minutes: lc.minutes, level: lc.level, lines: res.lines, words: res.words, qs: res.qs };
+    setSaved([conv].concat(saved()));
     renderSaved();
     $("lcStatus").textContent = "💵 This conversation cost " + money(res.cost) + ".";
     lc.costNote = $("lcStatus").textContent;
-    load(res.lines, true);
+    startGuided(conv);
     $("lcStatus").textContent = lc.costNote;
   };
   $("lcKeySave").onclick = () => {
@@ -3973,7 +4081,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("lcLog").onclick = e => { const el = e.target.closest(".lc-line"); if (!el) return; lc.i = +el.dataset.i; play(); }; // tap a line to play from there
   $("lcSavedWrap").onclick = e => {
     const d = e.target.dataset || {}, list = saved();
-    if (d.open != null && list[+d.open]) { load(list[+d.open].lines, true); window.scrollTo(0, 0); }
+    if (d.open != null && list[+d.open]) startGuided(list[+d.open]);
     if (d.del != null) { list.splice(+d.del, 1); setSaved(list); renderSaved(); }
   };
 
