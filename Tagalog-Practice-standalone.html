@@ -648,6 +648,7 @@
         <button class="ghost-btn" id="lcNext">⏭ Skip</button>
         <button class="ghost-btn" id="lcRestart">🔁 Start over</button>
         <button class="ghost-btn" id="lcText">👁 Text: all</button>
+        <button class="ghost-btn" id="lcVoices">🗣 Two voices: on</button>
       </div>
       <div class="lc-log" id="lcLog"></div>
       <div id="lcSavedWrap"></div>
@@ -3508,7 +3509,15 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   const LC_SAVED = "tq_lcSaved", LINES_PER_MIN = 15, MIN_WORDS = 15;
   const $ = id => document.getElementById(id);
   const escH = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const lc = { minutes: 3, lines: [], i: 0, playing: false, timer: null, textMode: 0, busy: false, keep: null, lock: null };
+  const lc = { minutes: 3, lines: [], i: 0, playing: false, timer: null, textMode: 0, busy: false, keep: null, lock: null,
+    twoVoices: localStorage.getItem("tq_lcTwoVoices") !== "0" };
+  // Two voices (owner request 2026-11-29): Google's Filipino voice only comes as one (female) voice, so Ben's lines are
+  // played deeper + a little slower to tell the speakers apart. This only changes playback of the shared audio element
+  // for that one line, right after speak() starts it; speak() resets pitch and speed itself on every new line.
+  const BEN_RATE = 0.84; // about 3 semitones lower
+  function benVoice() {
+    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = ttsSpeed() * BEN_RATE; } catch (e) {}
+  }
 
   function vocab() {
     const en = {};
@@ -3594,10 +3603,11 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     const log = $("lcLog");
     log.className = "lc-log" + (lc.textMode === 1 ? " hide-en" : lc.textMode === 2 ? " hide-all" : "");
     log.innerHTML = lc.lines.map((l, i) => '<div class="lc-line ' + (l.s === "B" ? "b" : "a") + (i === lc.i && lc.lines.length ? " now" : "") + '" data-i="' + i + '">' +
-      '<div class="lc-who">' + (l.s === "B" ? "Ben" : "Ana") + '</div><div class="lc-tl">' + escH(l.tl) + '</div><div class="lc-en">' + escH(l.en) + '</div></div>').join("");
+      '<div class="lc-who">' + (l.s === "B" ? "👨 Ben" : "👩 Ana") + '</div><div class="lc-tl">' + escH(l.tl) + '</div><div class="lc-en">' + escH(l.en) + '</div></div>').join("");
     $("lcControls").style.display = lc.lines.length ? "flex" : "none";
     $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
     $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
+    $("lcVoices").textContent = "🗣 Two voices: " + (lc.twoVoices ? "on" : "off");
     const now = log.querySelector(".now"); if (now && lc.playing) now.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function awake(on) { // keep the screen on and the practice timer counting while listening
@@ -3614,8 +3624,9 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     render();
     const line = lc.lines[lc.i];
     speak(line.tl);
+    if (lc.twoVoices && line.s === "B") benVoice();
     // Safety net if the "finished" signal never comes (for example when the fallback system voice is used).
-    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) + 2500);
+    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 1.25 + 2500);
   }
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
   ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650); } }); // short pause between speakers
@@ -3679,6 +3690,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("lcNext").onclick = () => { lc.i = Math.min(lc.lines.length - 1, lc.i + 1); lc.playing ? playLine() : render(); };
   $("lcRestart").onclick = () => { lc.i = 0; play(); };
   $("lcText").onclick = () => { lc.textMode = (lc.textMode + 1) % 3; render(); };
+  $("lcVoices").onclick = () => { lc.twoVoices = !lc.twoVoices; localStorage.setItem("tq_lcTwoVoices", lc.twoVoices ? "1" : "0"); render(); };
   $("lcLog").onclick = e => { const el = e.target.closest(".lc-line"); if (!el) return; lc.i = +el.dataset.i; play(); }; // tap a line to play from there
   $("lcSavedWrap").onclick = e => {
     const d = e.target.dataset || {}, list = saved();
