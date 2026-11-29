@@ -776,6 +776,8 @@
     <div id="lcPanel">
       <div class="add-title">🎧 Listen: a conversation from your words</div>
       <div class="lc-note" id="lcSub"></div>
+      <div class="lc-row" style="margin-top:0"><button class="ghost-btn" id="lcCopyWords" type="button">📋 Copy my word list</button></div>
+      <textarea id="lcCopyBox" readonly style="display:none;width:100%;height:120px;font-size:1rem;border-radius:10px;padding:10px;background:transparent;color:inherit;border:1px solid #3a4054;margin-bottom:10px"></textarea>
       <div id="lcKeyBox" style="display:none;background:var(--card);border-radius:14px;padding:14px;margin:10px 0">
         <div style="font-size:1.15rem;font-weight:700;margin-bottom:6px">🔑 First, paste your Anthropic key</div>
         <div class="lc-note">Claude writes the conversation, so it needs your key (starts with sk-ant-). It's saved only on this device.</div>
@@ -4035,6 +4037,18 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
       ". Replaying a saved one is free.";
   }
 
+  // Copy the learned + doing-well words as plain text (owner request 2026-11-29), to paste to Claude Code so
+  // conversations can be written there for free and built into the app. Words only: no keys, no other data.
+  $("lcCopyWords").onclick = async () => {
+    const v = vocab();
+    const text = "KAIPHER PRACTICE WORD LIST " + todayStr() + "\nKNOWN (" + v.known.length + "): " + v.known.join(" | ") +
+      "\nDOING WELL (" + v.good.length + "): " + v.good.join(" | ");
+    try { await navigator.clipboard.writeText(text); $("lcStatus").textContent = "✅ Copied " + (v.known.length + v.good.length) + " words. Paste them to Claude."; }
+    catch (e) { // no clipboard permission: show the text so it can be copied by hand
+      const box = $("lcCopyBox"); box.style.display = "block"; box.value = text; box.focus(); box.select();
+      $("lcStatus").textContent = "Press and hold the box above, tap Select All, then Copy.";
+    }
+  };
   $("lcTiers").onclick = e => {
     const t = e.target.dataset && e.target.dataset.tier; if (!t) return;
     lc.tier = t; localStorage.setItem("tq_lcTier", t); refreshSub();
