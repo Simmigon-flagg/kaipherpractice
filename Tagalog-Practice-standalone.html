@@ -625,6 +625,14 @@
     <div id="lcPanel">
       <div class="add-title">🎧 Listen: a conversation from your words</div>
       <div class="lc-note" id="lcSub"></div>
+      <div id="lcKeyBox" style="display:none;background:var(--card);border-radius:14px;padding:14px;margin:10px 0">
+        <div style="font-size:1.15rem;font-weight:700;margin-bottom:6px">🔑 First, paste your Anthropic key</div>
+        <div class="lc-note">Claude writes the conversation, so it needs your key (starts with sk-ant-). It's saved only on this device.</div>
+        <div class="lc-row">
+          <input type="password" id="lcKeyIn" placeholder="sk-ant-…" autocomplete="off" autocapitalize="off" style="flex:1;min-width:0;font-size:1.15rem;padding:12px;border-radius:10px;border:1px solid #3a4054;background:transparent;color:inherit">
+          <button class="play-btn" id="lcKeySave" style="margin:0">Save key</button>
+        </div>
+      </div>
       <div class="lc-row" id="lcLens">
         <span class="lc-note" style="margin:0">Length:</span>
         <button class="ghost-btn" data-min="1">1 min</button>
@@ -3626,7 +3634,9 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     $("lcSub").textContent = n < MIN_WORDS
       ? "You need at least " + MIN_WORDS + " words you know or are doing well on. You have " + n + ". Keep practicing and come back."
       : "Uses " + v.known.length + " words you know and " + v.good.length + " you're doing well on. Nothing else, except small grammar words.";
-    $("lcMake").disabled = n < MIN_WORDS || lc.busy;
+    const hasKey = !!localStorage.getItem(API_KEY);
+    $("lcKeyBox").style.display = hasKey ? "none" : "block"; // Settings is hidden while this screen is open, so ask for the key here
+    $("lcMake").disabled = n < MIN_WORDS || lc.busy || !hasKey;
     // price on every length button, so the cost is visible before tapping
     let real = false;
     $("lcLens").querySelectorAll("button").forEach(b => {
@@ -3656,6 +3666,13 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     lc.costNote = $("lcStatus").textContent;
     load(res.lines, true);
     $("lcStatus").textContent = lc.costNote;
+  };
+  $("lcKeySave").onclick = () => {
+    const k = $("lcKeyIn").value.trim();
+    if (!/^sk-ant-/.test(k)) { $("lcStatus").textContent = "⚠️ That doesn't look like an Anthropic key. It should start with sk-ant-"; return; }
+    localStorage.setItem(API_KEY, k); $("lcKeyIn").value = "";
+    $("lcStatus").textContent = "✅ Key saved on this device. Pick a length and tap Make.";
+    refreshSub();
   };
   $("lcPlay").onclick = () => { lc.playing ? pause() : play(); };
   $("lcBack").onclick = () => { lc.i = Math.max(0, lc.i - 1); lc.playing ? playLine() : render(); };
