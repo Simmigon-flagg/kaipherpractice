@@ -633,6 +633,15 @@
           <button class="play-btn" id="lcKeySave" style="margin:0">Save key</button>
         </div>
       </div>
+      <div id="lcGKeyBox" style="display:none;background:var(--card);border-radius:14px;padding:14px;margin:10px 0">
+        <div style="font-size:1.15rem;font-weight:700;margin-bottom:6px">🎙 Real male + female voices (Google Cloud)</div>
+        <div class="lc-note">Paste your Google Cloud key (starts with AIza). It's saved only on this device, and only Listen uses it.</div>
+        <div class="lc-row">
+          <input type="password" id="lcGKeyIn" placeholder="AIza…" autocomplete="off" autocapitalize="off" style="flex:1;min-width:0;font-size:1.15rem;padding:12px;border-radius:10px;border:1px solid #3a4054;background:transparent;color:inherit">
+          <button class="play-btn" id="lcGKeySave" style="margin:0">Save key</button>
+          <button class="ghost-btn" id="lcGKeyCancel">Cancel</button>
+        </div>
+      </div>
       <div class="lc-row" id="lcLens">
         <span class="lc-note" style="margin:0">Length:</span>
         <button class="ghost-btn" data-min="1">1 min</button>
@@ -649,6 +658,7 @@
         <button class="ghost-btn" id="lcRestart">🔁 Start over</button>
         <button class="ghost-btn" id="lcText">👁 Text: all</button>
         <button class="ghost-btn" id="lcVoices">🗣 Two voices: on</button>
+        <button class="ghost-btn" id="lcVoiceMode">🎙 Voices: Standard</button>
       </div>
       <div class="lc-log" id="lcLog"></div>
       <div id="lcSavedWrap"></div>
@@ -3516,6 +3526,61 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   // for that one line, right after speak() starts it; speak() resets pitch and speed itself on every new line.
   // With pitch-keeping off, pitch follows the ABSOLUTE playback rate: below 1 = deeper, above 1 = higher (child-like).
   // So Ben always plays at this fixed rate, never multiplied by the Fast/Faster speed setting.
+  // ----- Optional: real male + female Filipino voices from Google Cloud Text-to-Speech (owner request 2026-11-29) -----
+  // Only Listen uses this, and only when "Voices: Google" is chosen; one tap flips back to Standard. The quiz voice and
+  // the locked voice code are untouched. Needs the owner's own Google Cloud key (saved on this device only).
+  const G_KEY = "tq_gcloudKey", G_MODE = "tq_lcVoiceMode", G_CHARS = "tq_gcloudChars", GT = "https://texttospeech.googleapis.com/v1";
+  lc.voiceMode = localStorage.getItem(G_MODE) === "google" && localStorage.getItem(G_KEY) ? "google" : "standard";
+  lc.clips = {}; lc.seq = 0; lc.gv = null; lc.gFails = 0;
+  const gKey = () => localStorage.getItem(G_KEY) || "";
+  // Ask Google which Filipino voices exist and take one woman (Ana) and one man (Ben). Cheaper voice families first.
+  async function pickVoices() {
+    if (lc.gv) return lc.gv;
+    const r = await fetch(GT + "/voices?languageCode=fil-PH&key=" + encodeURIComponent(gKey())), d = await r.json();
+    if (!r.ok) throw new Error((d.error && d.error.message) || "Google rejected the key");
+    const rank = n => /Wavenet/i.test(n) ? 0 : /Neural2/i.test(n) ? 1 : /Standard/i.test(n) ? 2 : /Chirp|Studio/i.test(n) ? 9 : 5;
+    const vs = (d.voices || []).slice().sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+    const f = vs.find(v => v.ssmlGender === "FEMALE"), m = vs.find(v => v.ssmlGender === "MALE");
+    if (!f && !m) throw new Error("Google has no Filipino voices for this key");
+    lc.gv = { A: (f || m).name, B: (m || f).name, hasMale: !!m, hasFemale: !!f };
+    return lc.gv;
+  }
+  async function clipFor(i) { // one spoken line as an MP3 data URL; kept in memory so Back / replay don't ask Google again
+    const line = lc.lines[i], v = await pickVoices(), name = line.s === "B" ? v.B : v.A, id = i + "|" + name + "|" + ttsSpeed();
+    if (lc.clips[id]) return lc.clips[id];
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 9000), text = ttsText(line.tl);
+    try {
+      const r = await fetch(GT + "/text:synthesize?key=" + encodeURIComponent(gKey()), { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" },
+        body: JSON.stringify({ input: { text }, voice: { languageCode: "fil-PH", name }, audioConfig: { audioEncoding: "MP3", speakingRate: ttsSpeed() } }) });
+      const d = await r.json();
+      if (!r.ok || !d.audioContent) throw new Error((d.error && d.error.message) || "Google voice request failed");
+      try { localStorage.setItem(G_CHARS, (+localStorage.getItem(G_CHARS) || 0) + text.length); } catch (e) {}
+      return (lc.clips[id] = "data:audio/mpeg;base64," + d.audioContent);
+    } finally { clearTimeout(t); }
+  }
+  async function playGoogle(i) {
+    const my = ++lc.seq, line = lc.lines[i];
+    try {
+      const url = await clipFor(i);
+      if (my !== lc.seq || !lc.playing || lc.i !== i) return; // the listener moved on while it was loading
+      const a = ttsAudio; // the shared, already-unlocked audio element, so lines auto-play on iPhone
+      a.pause(); a.onerror = null; a.onplaying = null;
+      a.src = url; a.playbackRate = 1;
+      try { a.preservesPitch = a.mozPreservesPitch = a.webkitPreservesPitch = true; } catch (e) {}
+      currentAudio = a;
+      await a.play();
+      lc.gFails = 0;
+      clearTimeout(lc.timer); lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
+      if (i + 1 < lc.lines.length) clipFor(i + 1).catch(() => {}); // fetch the next line early so there's no gap
+    } catch (e) {
+      if (my !== lc.seq || !lc.playing) return;
+      // Never leave the listener in silence: say this line in the standard voice, and after 2 misses flip back.
+      if (++lc.gFails >= 2) { lc.voiceMode = "standard"; localStorage.setItem(G_MODE, "standard"); render(); }
+      $("lcStatus").textContent = "⚠️ Google voices: " + (e.name === "AbortError" ? "too slow to answer" : e.message) + (lc.voiceMode === "standard" ? " Switched back to Standard voices." : "");
+      speak(line.tl); if (lc.twoVoices && line.s === "B") benVoice();
+      clearTimeout(lc.timer); lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
+    }
+  }
   const BEN_RATE = 0.82; // about 3.5 semitones lower than the normal voice: an adult, deeper voice
   function benVoice() {
     try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = BEN_RATE; } catch (e) {}
@@ -3610,6 +3675,8 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
     $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
     $("lcVoices").textContent = "🗣 Two voices: " + (lc.twoVoices ? "on" : "off");
+    $("lcVoices").style.display = lc.voiceMode === "google" ? "none" : ""; // Google mode has real separate voices
+    $("lcVoiceMode").textContent = "🎙 Voices: " + (lc.voiceMode === "google" ? "Google man + woman" : "Standard");
     const now = log.querySelector(".now"); if (now && lc.playing) now.scrollIntoView({ block: "center", behavior: "smooth" });
   }
   function awake(on) { // keep the screen on and the practice timer counting while listening
@@ -3625,6 +3692,8 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     if (lc.i >= lc.lines.length) { lc.playing = false; lc.i = 0; awake(false); render(); $("lcStatus").textContent = "✅ Done. Play it again, or make a new one."; return; }
     render();
     const line = lc.lines[lc.i];
+    if (lc.voiceMode === "google" && gKey()) { lc.timer = setTimeout(advance, 20000); playGoogle(lc.i); return; } // real timer is set once the clip starts
+    lc.seq++;
     speak(line.tl);
     if (lc.twoVoices && line.s === "B") benVoice();
     // Safety net if the "finished" signal never comes (for example when the fallback system voice is used).
@@ -3633,8 +3702,8 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
   ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650); } }); // short pause between speakers
   function play() { if (!lc.lines.length) return; lc.playing = true; awake(true); $("lcStatus").textContent = ""; playLine(); }
-  function pause() { lc.playing = false; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
-  function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; render(); if (startPlaying) play(); }
+  function pause() { lc.playing = false; lc.seq++; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
+  function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; lc.clips = {}; render(); if (startPlaying) play(); }
 
   function renderSaved() {
     const list = saved();
@@ -3692,6 +3761,33 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   $("lcNext").onclick = () => { lc.i = Math.min(lc.lines.length - 1, lc.i + 1); lc.playing ? playLine() : render(); };
   $("lcRestart").onclick = () => { lc.i = 0; play(); };
   $("lcText").onclick = () => { lc.textMode = (lc.textMode + 1) % 3; render(); };
+  async function useGoogle() { // check the key by asking for the voice list, then switch
+    $("lcStatus").textContent = "Checking Google voices…";
+    try {
+      lc.gv = null; const v = await pickVoices();
+      lc.voiceMode = "google"; localStorage.setItem(G_MODE, "google"); lc.clips = {}; lc.gFails = 0;
+      $("lcGKeyBox").style.display = "none";
+      $("lcStatus").textContent = "✅ Google voices on. Ana: " + v.A + " · Ben: " + v.B + "." + (v.hasMale && v.hasFemale ? "" : " Google only offers one kind of Filipino voice, so both speakers share it.") +
+        " Characters used so far: " + (+localStorage.getItem(G_CHARS) || 0).toLocaleString() + ".";
+    } catch (e) {
+      lc.voiceMode = "standard"; localStorage.setItem(G_MODE, "standard");
+      $("lcStatus").textContent = "⚠️ Google voices didn't turn on: " + e.message;
+      $("lcGKeyBox").style.display = "block";
+    }
+    render();
+  }
+  $("lcVoiceMode").onclick = () => {
+    const wasPlaying = lc.playing; if (wasPlaying) pause();
+    if (lc.voiceMode === "google") { lc.voiceMode = "standard"; localStorage.setItem(G_MODE, "standard"); $("lcStatus").textContent = "Standard voices on."; render(); }
+    else if (!gKey()) { $("lcGKeyBox").style.display = "block"; $("lcGKeyIn").focus(); }
+    else useGoogle();
+  };
+  $("lcGKeySave").onclick = () => {
+    const k = $("lcGKeyIn").value.trim();
+    if (!/^AIza[\w-]{20,}$/.test(k)) { $("lcStatus").textContent = "⚠️ That doesn't look like a Google Cloud key. It should start with AIza"; return; }
+    localStorage.setItem(G_KEY, k); $("lcGKeyIn").value = ""; useGoogle();
+  };
+  $("lcGKeyCancel").onclick = () => { $("lcGKeyBox").style.display = "none"; };
   $("lcVoices").onclick = () => { lc.twoVoices = !lc.twoVoices; localStorage.setItem("tq_lcTwoVoices", lc.twoVoices ? "1" : "0"); render(); };
   $("lcLog").onclick = e => { const el = e.target.closest(".lc-line"); if (!el) return; lc.i = +el.dataset.i; play(); }; // tap a line to play from there
   $("lcSavedWrap").onclick = e => {
