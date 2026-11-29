@@ -3514,9 +3514,11 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   // Two voices (owner request 2026-11-29): Google's Filipino voice only comes as one (female) voice, so Ben's lines are
   // played deeper + a little slower to tell the speakers apart. This only changes playback of the shared audio element
   // for that one line, right after speak() starts it; speak() resets pitch and speed itself on every new line.
-  const BEN_RATE = 0.84; // about 3 semitones lower
+  // With pitch-keeping off, pitch follows the ABSOLUTE playback rate: below 1 = deeper, above 1 = higher (child-like).
+  // So Ben always plays at this fixed rate, never multiplied by the Fast/Faster speed setting.
+  const BEN_RATE = 0.82; // about 3.5 semitones lower than the normal voice: an adult, deeper voice
   function benVoice() {
-    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = ttsSpeed() * BEN_RATE; } catch (e) {}
+    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = BEN_RATE; } catch (e) {}
   }
 
   function vocab() {
@@ -3557,7 +3559,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   function systemPrompt(v, n) {
     const list = v.known.concat(v.good).slice(0, 400).map(k => k + " = " + v.en[k]).join("\n");
     return "You write listening-practice dialogues for a beginner who is learning Tagalog (Filipino).\n" +
-      "Write one natural, friendly, everyday conversation between two people, Ana (A) and Ben (B).\n\n" +
+      "Write one natural, friendly, everyday conversation between two adults, Ana (A) and Ben (B).\n\n" +
       "VOCABULARY RULE (most important): build the lines from the learner's list below. Besides those, you may use only " +
       "basic grammar glue (ang, ng, sa, si, ni, kay, mga, ay, na, at, o, pero, kasi, po, ho, ba, pa, lang, din, rin, naman, " +
       "hindi, oo, opo, may, mayroon, wala, pronouns, question words, numbers, names) and normal verb forms of listed words. " +
@@ -3626,7 +3628,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     speak(line.tl);
     if (lc.twoVoices && line.s === "B") benVoice();
     // Safety net if the "finished" signal never comes (for example when the fallback system voice is used).
-    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 1.25 + 2500);
+    lc.timer = setTimeout(advance, estSpeakMs(line.tl, true) * 2 + 2500);
   }
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
   ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650); } }); // short pause between speakers
