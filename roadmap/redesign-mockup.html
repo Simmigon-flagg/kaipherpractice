@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaipher Practice — redesign mockup</title>
+<style>
+  :root { --bg:#0e1016; --surface:#171a23; --surface2:#20242f; --line:#2a2f3c; --text:#f3f5f9; --muted:#9aa3b5;
+          --accent:#6f8cff; --accent2:#a274ff; --good:#3ddc97; --warn:#ffb648; --bad:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#07080b; color:var(--text); font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; padding:28px 20px 60px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } .lead { color:var(--muted); margin:0 0 26px; max-width:760px; }
+  .wall { display:flex; flex-wrap:wrap; gap:26px; align-items:flex-start; }
+  figure { margin:0; width:360px; } figcaption { color:var(--muted); font-size:.95rem; margin-top:12px; }
+  figcaption b { color:var(--text); display:block; font-size:1.05rem; margin-bottom:2px; }
+  .phone { position:relative; width:360px; height:760px; background:var(--bg); border-radius:38px; border:1px solid var(--line); overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .scroll { position:absolute; inset:0 0 86px 0; overflow:hidden; padding:22px 18px 0; }
+  /* top bar */
+  .top { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+  .hello { font-size:1.45rem; font-weight:800; letter-spacing:-.02em; } .hello small { display:block; font-size:.95rem; font-weight:500; color:var(--muted); letter-spacing:0; }
+  .icons { display:flex; gap:8px; }
+  .ic { width:42px; height:42px; border-radius:14px; background:var(--surface); display:grid; place-items:center; font-size:1.15rem; }
+  /* cards */
+  .card { background:var(--surface); border-radius:22px; padding:18px; margin-bottom:14px; }
+  .hero { background:linear-gradient(135deg, var(--accent), var(--accent2)); color:#fff; border-radius:26px; padding:20px; margin-bottom:14px; }
+  .hero .k { font-size:.8rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; opacity:.85; }
+  .hero .big { font-size:1.55rem; font-weight:800; margin:6px 0 4px; letter-spacing:-.02em; }
+  .hero .sub { opacity:.9; font-size:1rem; }
+  .hero .go { margin-top:16px; background:#fff; color:#2b2f6b; font-weight:800; font-size:1.1rem; text-align:center; padding:14px; border-radius:16px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+  .stat { background:var(--surface); border-radius:18px; padding:14px 8px; text-align:center; }
+  .stat b { display:block; font-size:1.5rem; letter-spacing:-.02em; } .stat span { color:var(--muted); font-size:.82rem; font-weight:600; }
+  .h { font-size:1.1rem; font-weight:800; margin:18px 2px 10px; display:flex; justify-content:space-between; align-items:baseline; }
+  .h a { color:var(--accent); font-size:.92rem; font-weight:700; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { background:var(--surface); border-radius:20px; padding:16px; }
+  .tile .e { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:1.3rem; margin-bottom:10px; }
+  .tile b { display:block; font-size:1.08rem; } .tile span { color:var(--muted); font-size:.9rem; }
+  .e.a { background:#243061; } .e.b { background:#3a2757; } .e.c { background:#1d4038; } .e.d { background:#4a3620; }
+  /* chips + list rows */
+  .chips { display:flex; gap:8px; overflow:hidden; margin-bottom:14px; }
+  .chip { flex-shrink:0; padding:9px 15px; border-radius:999px; background:var(--surface); color:var(--muted); font-weight:700; font-size:.95rem; }
+  .chip.on { background:var(--text); color:var(--bg); }
+  .row { display:flex; align-items:center; gap:14px; background:var(--surface); border-radius:20px; padding:14px 16px; margin-bottom:10px; }
+  .row .e { width:46px; height:46px; border-radius:15px; background:var(--surface2); display:grid; place-items:center; font-size:1.35rem; flex-shrink:0; }
+  .row .t { flex:1; min-width:0; } .row .t b { display:block; font-size:1.1rem; } .row .t span { color:var(--muted); font-size:.9rem; }
+  .bar { height:7px; background:var(--surface2); border-radius:4px; margin-top:8px; overflow:hidden; } .bar i { display:block; height:100%; border-radius:4px; background:var(--good); }
+  .due { background:rgba(255,182,72,.16); color:var(--warn); font-weight:800; font-size:.82rem; padding:5px 10px; border-radius:999px; flex-shrink:0; }
+  .chev { color:var(--muted); font-size:1.2rem; }
+  .ring { width:54px; height:54px; border-radius:50%; background:conic-gradient(var(--good) 0 62%, var(--surface2) 62% 100%); display:grid; place-items:center; flex-shrink:0; }
+  .ring i { width:42px; height:42px; border-radius:50%; background:var(--surface); display:grid; place-items:center; font-style:normal; font-weight:800; font-size:.85rem; }
+  .week { display:flex; justify-content:space-between; margin-top:12px; }
+  .day { text-align:center; color:var(--muted); font-size:.8rem; font-weight:700; } .day i { display:block; width:34px; height:34px; border-radius:11px; background:var(--surface2); margin-bottom:6px; }
+  .day.on i { background:var(--good); } .day.half i { background:rgba(61,220,151,.4); }
+  /* settings rows */
+  .set { display:flex; align-items:center; justify-content:space-between; padding:15px 2px; border-top:1px solid var(--line); font-size:1.08rem; }
+  .set:first-child { border-top:0; } .set span { color:var(--muted); font-size:.98rem; }
+  /* bottom tab bar */
+  .tabs { position:absolute; left:12px; right:12px; bottom:14px; height:66px; background:rgba(23,26,35,.94); border:1px solid var(--line); border-radius:24px; display:flex; padding:6px; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--muted); font-size:.74rem; font-weight:700; border-radius:18px; }
+  .tab span { font-size:1.25rem; line-height:1.1; } .tab.on { background:var(--surface2); color:var(--text); }
+</style>
+</head>
+<body>
+<h1>Kaipher Practice — redesign mockup</h1>
+<p class="lead">A picture only: nothing here is wired up, and the real app is unchanged. The idea is four tabs at the bottom instead of one long menu, bigger cards with fewer borders, and Settings always one tap away. Text stays large.</p>
+<div class="wall">
+
+<figure><div class="phone"><div class="scroll">
+  <div class="top"><div class="hello">Magandang araw!<small>Sunday · 🔥 6-day streak</small></div><div class="icons"><div class="ic">🎵</div><div class="ic">⚙️</div></div></div>
+  <div class="hero"><div class="k">Today's practice</div><div class="big">18 words are due</div><div class="sub">About 12 minutes · words, sentences and more, in the right order</div><div class="go">▶ Start</div></div>
+  <div class="stats"><div class="stat"><b>142</b><span>words known</span></div><div class="stat"><b>38m</b><span>today</span></div><div class="stat"><b>91%</b><span>this week</span></div></div>
+  <div class="h">Jump back in</div>
+  <div class="tiles">
+    <div class="tile"><div class="e a">🎧</div><b>Listen</b><span>A conversation from your words</span></div>
+    <div class="tile"><div class="e b">💬</div><b>Chat</b><span>Text a Filipino friend</span></div>
+    <div class="tile"><div class="e c">🎯</div><b>Practice list</b><span>9 words you miss often</span></div>
+    <div class="tile"><div class="e d">⚡</div><b>Speed round</b><span>Best: 31</span></div>
+  </div>
+</div><div class="tabs"><div class="tab on"><span>🏠</span>Today</div><div class="tab"><span>📚</span>Learn</div><div class="tab"><span>🎮</span>Practice</div><div class="tab"><span>📊</span>Progress</div></div></div>
+<figcaption><b>1. Today</b>One big Start button, your numbers, and shortcuts to what you use most. Sound and Settings are at the top right on every screen.</figcaption></figure>
+
+<figure><div class="phone"><div class="scroll">
+  <div class="top"><div class="hello">Learn</div><div class="icons"><div class="ic">＋</div><div class="ic">⚙️</div></div></div>
+  <div class="chips"><div class="chip on">Words</div><div class="chip">Sentences</div><div class="chip">Verbs</div><div class="chip">Makes sense?</div></div>
+  <div class="row"><div class="e">👋</div><div class="t"><b>Greetings</b><span>24 of 30 learned</span><div class="bar"><i style="width:80%"></i></div></div><div class="due">5 due</div></div>
+  <div class="row"><div class="e">🍚</div><div class="t"><b>Food</b><span>18 of 42 learned</span><div class="bar"><i style="width:43%"></i></div></div><div class="due">8 due</div></div>
+  <div class="row"><div class="e">👪</div><div class="t"><b>Family</b><span>20 of 20 learned</span><div class="bar"><i style="width:100%"></i></div></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">🔗</div><div class="t"><b>Grammar words</b><span>6 of 13 learned</span><div class="bar"><i style="width:46%"></i></div></div><div class="due">3 due</div></div>
+  <div class="row"><div class="e">📌</div><div class="t"><b>Markers</b><span>New · 8 words</span><div class="bar"><i style="width:0%"></i></div></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">🏃</div><div class="t"><b>Action words</b><span>11 of 47 learned</span><div class="bar"><i style="width:23%"></i></div></div><div class="due">2 due</div></div>
+</div><div class="tabs"><div class="tab"><span>🏠</span>Today</div><div class="tab on"><span>📚</span>Learn</div><div class="tab"><span>🎮</span>Practice</div><div class="tab"><span>📊</span>Progress</div></div></div>
+<figcaption><b>2. Learn</b>Your decks as buttons across the top, and each category as one clean row with its progress. The ＋ adds your own words.</figcaption></figure>
+
+<figure><div class="phone"><div class="scroll">
+  <div class="top"><div class="hello">Practice</div><div class="icons"><div class="ic">🎵</div><div class="ic">⚙️</div></div></div>
+  <div class="h">Listen and speak</div>
+  <div class="row"><div class="e">🎧</div><div class="t"><b>Listen: conversation</b><span>Hear your words in a real exchange</span></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">🎤</div><div class="t"><b>Speak and score</b><span>Say it and get graded</span></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">💬</div><div class="t"><b>Chat with a friend</b><span>Text in Tagalog, get gentle fixes</span></div><div class="chev">›</div></div>
+  <div class="h">Games</div>
+  <div class="tiles">
+    <div class="tile"><div class="e a">🧩</div><b>Match</b><span>Pair them up</span></div>
+    <div class="tile"><div class="e b">🧠</div><b>Memory</b><span>Flip and find</span></div>
+    <div class="tile"><div class="e c">⚡</div><b>Rush</b><span>Beat the clock</span></div>
+    <div class="tile"><div class="e d">🔤</div><b>Hangman</b><span>Spell it out</span></div>
+  </div>
+  <div class="h">Challenge</div>
+  <div class="row"><div class="e">🎓</div><div class="t"><b>Weekly school</b><span>Quiz, test, exam, final</span></div><div class="chev">›</div></div>
+</div><div class="tabs"><div class="tab"><span>🏠</span>Today</div><div class="tab"><span>📚</span>Learn</div><div class="tab on"><span>🎮</span>Practice</div><div class="tab"><span>📊</span>Progress</div></div></div>
+<figcaption><b>3. Practice</b>Everything that isn't flashcards, grouped by what it's for, in place of the long menu.</figcaption></figure>
+
+<figure><div class="phone"><div class="scroll">
+  <div class="top"><div class="hello">Progress</div><div class="icons"><div class="ic">🎵</div><div class="ic">⚙️</div></div></div>
+  <div class="card" style="display:flex;gap:16px;align-items:center"><div class="ring"><i>62%</i></div><div><b style="font-size:1.15rem">142 of 229 words</b><div style="color:var(--muted)">You're past the halfway mark</div></div></div>
+  <div class="card"><b style="font-size:1.1rem">This week</b>
+    <div class="week"><div class="day on"><i></i>M</div><div class="day on"><i></i>T</div><div class="day half"><i></i>W</div><div class="day on"><i></i>T</div><div class="day on"><i></i>F</div><div class="day on"><i></i>S</div><div class="day"><i></i>S</div></div></div>
+  <div class="row"><div class="e">📖</div><div class="t"><b>Words I know</b><span>Tap any word to hear it</span></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">🎯</div><div class="t"><b>Practice list</b><span>9 words you miss often</span></div><div class="chev">›</div></div>
+  <div class="row"><div class="e">📈</div><div class="t"><b>Full dashboard</b><span>Minutes, accuracy, trouble words</span></div><div class="chev">›</div></div>
+</div><div class="tabs"><div class="tab"><span>🏠</span>Today</div><div class="tab"><span>📚</span>Learn</div><div class="tab"><span>🎮</span>Practice</div><div class="tab on"><span>📊</span>Progress</div></div></div>
+<figcaption><b>4. Progress</b>How far you've come, your week at a glance, and your word lists.</figcaption></figure>
+
+<figure><div class="phone"><div class="scroll">
+  <div class="top"><div class="hello">Settings</div><div class="icons"><div class="ic">✕</div></div></div>
+  <div class="h">Sound</div>
+  <div class="card"><div class="set">Sound mode<span>🎵 Music ›</span></div><div class="set">Voice speed<span>⚡ Fast ›</span></div><div class="set">Win sound<span>Chime ›</span></div></div>
+  <div class="h">Answering</div>
+  <div class="card"><div class="set">Typed answers<span>Off ›</span></div><div class="set">Example sentences<span>On ›</span></div><div class="set">Practice goal<span>60 min ›</span></div></div>
+  <div class="h">Keys and data</div>
+  <div class="card"><div class="set">Claude key<span>Saved ✓</span></div><div class="set">Google voice key<span>Not set ›</span></div><div class="set">Back up my progress<span>›</span></div><div class="set" style="color:var(--bad)">Reset progress<span></span></div></div>
+</div></div>
+<figcaption><b>5. Settings</b>One screen, opened from the ⚙️ at the top right of every page, with both keys in one place.</figcaption></figure>
+
+</div>
+</body>
+</html>

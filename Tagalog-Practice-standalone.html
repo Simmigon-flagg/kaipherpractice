@@ -453,6 +453,52 @@
   .pl-item .pl-miss { margin-left: auto; color: var(--bad); font-size: .82rem; font-weight: 700; }
   .hard-hud { display: flex; gap: 14px; justify-content: center; color: var(--muted); font-size: .95rem; margin: 8px 0; }
   .hard-hud b { color: var(--text); }
+  /* ===== Redesign stage 1 (2026-11-29): bottom tabs + Today / Practice / Progress screens ===== */
+  body { padding-bottom: 112px !important; } /* room for the tab bar */
+  #tabBar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); max-width: 560px; margin: 0 auto; z-index: 50;
+    display: flex; gap: 4px; padding: 6px; background: rgba(30,34,44,.95); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid #343a4a; border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  #tabBar[hidden] { display: none; }
+  #tabBar button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 700; padding: 8px 2px; border-radius: 18px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  #tabBar button span { font-size: 1.4rem; line-height: 1.1; }
+  #tabBar button.on { background: #343a4a; color: var(--text); }
+  .hdr-icons { margin-left: auto; display: flex; gap: 8px; }
+  .hdr-icons button { background: var(--card); border: 1px solid #3a4054; color: var(--text); border-radius: 12px; padding: 9px 12px; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #tabToday, #tabPractice, #tabProgress { display: none; text-align: left; }
+  #homeScreen.t-today > *:not(.nav-bar):not(.deck-menu):not(#tabToday),
+  #homeScreen.t-practice > *:not(.nav-bar):not(.deck-menu):not(#tabPractice),
+  #homeScreen.t-progress > *:not(.nav-bar):not(.deck-menu):not(#tabProgress) { display: none !important; }
+  #homeScreen.t-today #tabToday, #homeScreen.t-practice #tabPractice, #homeScreen.t-progress #tabProgress { display: block; }
+  /* the practice-timer pill is pinned to the top right, so the header drops below it on the tab screens */
+  #homeScreen.t-today .nav-bar, #homeScreen.t-practice .nav-bar, #homeScreen.t-progress .nav-bar { margin-top: 44px; }
+  .tp-hello { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 16px; }
+  .tp-hello small { display: block; font-size: 1.08rem; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
+  .tp-hero { background: linear-gradient(135deg, #4f8ef7, #9b6bff); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px; }
+  .tp-k { font-size: .85rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+  .tp-big { font-size: 1.75rem; font-weight: 800; margin: 6px 0 4px; letter-spacing: -.02em; }
+  .tp-sub { font-size: 1.1rem; opacity: .95; }
+  .tp-go { display: block; width: 100%; margin-top: 16px; background: #fff; color: #27306b; border: 0; border-radius: 16px; padding: 15px; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; }
+  .tp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tp-stat { background: var(--card); border-radius: 18px; padding: 14px 6px; text-align: center; }
+  .tp-stat b { display: block; font-size: 1.6rem; letter-spacing: -.02em; } .tp-stat span { color: var(--muted); font-size: .95rem; font-weight: 600; }
+  .tp-h { font-size: 1.2rem; font-weight: 800; margin: 20px 2px 10px; }
+  .tp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tp-tile, .tp-row { background: var(--card); border: 0; color: inherit; font: inherit; text-align: left; border-radius: 20px; cursor: pointer; }
+  .tp-tile { padding: 16px; }
+  .tp-tile i, .tp-row i { font-style: normal; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 1.4rem; background: #323a52; flex-shrink: 0; }
+  .tp-tile i { margin-bottom: 10px; }
+  .tp-tile b, .tp-row b { display: block; font-size: 1.15rem; } .tp-tile span, .tp-row span { color: var(--muted); font-size: 1rem; }
+  .tp-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; margin-bottom: 10px; }
+  .tp-row div { flex: 1; min-width: 0; } .tp-row em { font-style: normal; color: var(--muted); font-size: 1.4rem; }
+  .tp-card { background: var(--card); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+  .tp-ringrow { display: flex; gap: 16px; align-items: center; }
+  .tp-ring { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+  .tp-ring b { width: 50px; height: 50px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 1rem; }
+  .tp-week { display: flex; justify-content: space-between; margin-top: 12px; }
+  .tp-day { text-align: center; color: var(--muted); font-size: .95rem; font-weight: 700; }
+  .tp-day i { display: block; width: 36px; height: 36px; border-radius: 11px; background: #323a52; margin-bottom: 6px; }
+  .tp-day.full i { background: var(--good); } .tp-day.some i { background: rgba(62,207,110,.4); }
   /* 🎧 Listen: conversation built from learned words */
   #lcPanel { display: none; margin-top: 8px; text-align: left; }
   #homeScreen.lcing > *:not(.nav-bar):not(.deck-menu):not(#lcPanel) { display: none !important; }
@@ -547,6 +593,10 @@
     <div class="nav-bar">
       <button id="menuBtn" class="menu-btn" type="button" aria-label="Menu">☰</button>
       <div id="currentSection" class="current-section">📚 Words</div>
+      <div class="hdr-icons">
+        <button id="hdrSoundBtn" class="sound-mode-btn" type="button" title="Sound mode — tap to switch">🎵 Music</button>
+        <button id="hdrSettingsBtn" type="button" aria-label="Settings" title="Settings">⚙️</button>
+      </div>
     </div>
     <div class="deck-menu" id="deckMenu">
       <button id="menuSoundBtn" class="sound-mode-btn" type="button" style="border-bottom:1px solid #3a4054;border-radius:10px 10px 0 0">🎵 Music</button>
@@ -622,6 +672,10 @@
       <div id="schoolBody"></div>
     </div>
     <!-- 💬 Chat: text a friendly Filipino "friend" (Claude) in Tagalog; it uses your words + gently fixes grammar. -->
+    <!-- Redesign stage 1: the three new tab screens (Learn is the existing category view). Filled in by script. -->
+    <div id="tabToday"></div>
+    <div id="tabPractice"></div>
+    <div id="tabProgress"></div>
     <!-- 🎧 Listen: Claude writes a conversation using ONLY the learner's known words; it plays line by line in the Filipino voice. -->
     <div id="lcPanel">
       <div class="add-title">🎧 Listen: a conversation from your words</div>
@@ -890,6 +944,13 @@
   </div>
 
   <div class="voice-note" id="voiceNote"></div>
+  <!-- Redesign stage 1: bottom tab bar (hidden during a quiz) -->
+  <nav id="tabBar" hidden>
+    <button type="button" data-tab="today"><span>🏠</span>Today</button>
+    <button type="button" data-tab="learn"><span>📚</span>Learn</button>
+    <button type="button" data-tab="practice"><span>🎮</span>Practice</button>
+    <button type="button" data-tab="progress"><span>📊</span>Progress</button>
+  </nav>
 
 <script>
 /* inlined: practicetag.js */
@@ -3831,6 +3892,121 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   saveView = function (v) { if (v !== "lc") hideLc(); return _saveView.apply(this, arguments); };
   $("deckLc").onclick = showLc;
   document.addEventListener("visibilitychange", () => { if (document.hidden && lc.playing) pause(); });
+})();
+// ---------- Redesign stage 1 (2026-11-29): bottom tabs + Today / Practice / Progress ----------
+// Additive: every existing screen and function is reused as-is. Learn = the existing category view; the other three
+// tabs are new launch screens. The ☰ menu still works. No sound/voice code is involved.
+(function () {
+  const $ = id => document.getElementById(id), hs = $("homeScreen"), bar = $("tabBar");
+  const TABS = ["today", "learn", "practice", "progress"], LABEL = { today: "🏠 Today", practice: "🎮 Practice", progress: "📊 Progress" };
+  let curTab = "learn", tabAtQuizStart = null;
+  const safe = (fn, dflt) => { try { return fn(); } catch (e) { return dflt; } };
+
+  function clearTabs() { TABS.forEach(t => hs.classList.remove("t-" + t)); $("subTitle").style.display = ""; }
+  function setActive(t) { curTab = t; bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); }
+  // which tab a saved view belongs to (so the right tab stays lit inside Chat, Dashboard, a game, …)
+  const tabOf = v => v.indexOf("tab:") === 0 ? v.slice(4) : /^(lc|speak|chat|hard|school|games|game:)/.test(v) ? "practice" : /^(learned|dash|practice|hidden)/.test(v) ? "progress" : "learn";
+  // Every screen records itself with saveView(...) when it opens: that is the one place to keep the tabs in step.
+  const _saveView = saveView;
+  saveView = function (v) { const str = String(v); if (str.indexOf("tab:") !== 0) clearTabs(); setActive(tabOf(str)); return _saveView.apply(this, arguments); };
+
+  function showTab(t) {
+    hidePanels();                 // closes whatever is open and leaves the Learn (category) view showing
+    window.scrollTo(0, 0);
+    if (t === "learn") { safe(renderHome); return; }
+    hs.classList.add("t-" + t); $("subTitle").style.display = "none";
+    setSection(LABEL[t]);
+    ({ today: renderToday, practice: renderPractice, progress: renderProgress })[t]();
+    saveView("tab:" + t);
+  }
+
+  // ----- numbers (all read from data the app already keeps) -----
+  function numbers() {
+    const h = safe(getHistory, {}), days = []; let a = 0, c = 0;
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date(); dt.setDate(dt.getDate() - i); // local calendar days, DST-safe
+      const r = h[dt.toLocaleDateString("en-CA")] || {};
+      a += r.a || 0; c += r.c || 0;
+      days.push({ letter: dt.toLocaleDateString(undefined, { weekday: "narrow" }), ms: r.ms || 0, a: r.a || 0 });
+    }
+    const today = h[todayStr()] || {};
+    const total = safe(() => guidedDeck().rows.length, 0);
+    const known = Object.values(progress).filter(p => p && (p.ok || 0) >= MASTER_AT).length;
+    return { days, total, known, minToday: Math.round((today.ms || 0) / 60000), acc: a ? Math.round(c / a * 100) : null };
+  }
+  const tile = (go, icon, title, sub) => '<button class="tp-tile" type="button" data-go="' + go + '"><i>' + icon + '</i><b>' + title + '</b><span>' + sub + '</span></button>';
+  const row = (go, icon, title, sub) => '<button class="tp-row" type="button" data-go="' + go + '"><i>' + icon + '</i><div><b>' + title + '</b><span>' + sub + '</span></div><em>›</em></button>';
+
+  function renderToday() {
+    const n = numbers(), streak = safe(() => getStreak().count, 0), hr = new Date().getHours();
+    const hello = hr < 12 ? "Magandang umaga!" : hr < 18 ? "Magandang hapon!" : "Magandang gabi!";
+    const due = safe(() => dueCount(guidedDeck().rows), 0), trouble = safe(() => troubleWords().length, 0);
+    $("tabToday").innerHTML =
+      '<div class="tp-hello">' + hello + '<small>' + new Date().toLocaleDateString(undefined, { weekday: "long" }) + ' · 🔥 ' + streak + '-day streak</small></div>' +
+      '<div class="tp-hero"><div class="tp-k">Today\'s practice</div>' +
+        '<div class="tp-big">' + (due ? due + " card" + (due === 1 ? "" : "s") + " due" : "Nothing due right now") + '</div>' +
+        '<div class="tp-sub">' + (due ? "Words, sentences and more, in the right order." : "Learn something new, or review what you know.") + '</div>' +
+        '<button class="tp-go" type="button" data-go="start">▶ Start</button></div>' +
+      '<div class="tp-stats"><div class="tp-stat"><b>' + n.known + '</b><span>learned</span></div>' +
+        '<div class="tp-stat"><b>' + n.minToday + 'm</b><span>today</span></div>' +
+        '<div class="tp-stat"><b>' + (n.acc == null ? "–" : n.acc + "%") + '</b><span>right this week</span></div></div>' +
+      '<div class="tp-h">Jump back in</div><div class="tp-tiles">' +
+        tile("listen", "🎧", "Listen", "A conversation from your words") + tile("chat", "💬", "Chat", "Text a Filipino friend") +
+        tile("plist", "🎯", "Practice list", trouble ? trouble + " you miss often" : "Words you miss often") + tile("speed", "⚡", "Speed round", "60 seconds, words you know") + '</div>';
+  }
+  function renderPractice() {
+    $("tabPractice").innerHTML =
+      '<div class="tp-h" style="margin-top:4px">Listen and speak</div>' +
+        row("listen", "🎧", "Listen: conversation", "Hear your words in a real exchange") + row("speak", "🎤", "Speak and score", "Say it and get graded") + row("chat", "💬", "Chat with a friend", "Text in Tagalog, get gentle fixes") +
+      '<div class="tp-h">Games</div><div class="tp-tiles">' +
+        tile("match", "🧩", "Match", "Pair them up") + tile("mem", "🧠", "Memory", "Flip and find") + tile("rush", "⚡", "Rush", "Beat the clock") + tile("hangman", "🔤", "Hangman", "Spell it out") + '</div>' +
+      '<div style="height:10px"></div>' + row("games", "🎮", "All games", "Including the listening game") +
+      '<div class="tp-h">Challenge</div>' +
+        row("school", "🎓", "Weekly school", "Quiz, test, exam, final") + row("hard", "🧠", "Hard mode", "Words that look or sound alike") + row("speed", "⏱", "Speed round", "60 seconds, words you know");
+  }
+  function renderProgress() {
+    const n = numbers(), pct = n.total ? Math.min(100, Math.round(n.known / n.total * 100)) : 0, trouble = safe(() => troubleWords().length, 0);
+    $("tabProgress").innerHTML =
+      '<div class="tp-card tp-ringrow"><div class="tp-ring" style="background:conic-gradient(var(--good) 0 ' + pct + '%, #323a52 ' + pct + '% 100%)"><b>' + pct + '%</b></div>' +
+        '<div><b style="font-size:1.25rem">' + n.known + ' of ' + n.total + ' learned</b><div style="color:var(--muted);font-size:1.05rem">Across words, sentences and verbs</div></div></div>' +
+      '<div class="tp-card"><b style="font-size:1.15rem">Last 7 days</b><div class="tp-week">' +
+        n.days.map(d => '<div class="tp-day' + (d.ms >= 10 * 60000 || d.a >= 20 ? " full" : (d.ms > 0 || d.a > 0) ? " some" : "") + '"><i></i>' + d.letter + '</div>').join("") + '</div>' +
+        '<div style="color:var(--muted);font-size:1rem;margin-top:10px">Bright green = 10+ minutes that day.</div></div>' +
+      row("known", "📖", "Words I know", "Tap any word to hear it") + row("plist", "🎯", "Practice list", trouble ? trouble + " you miss often" : "Words you miss often") + row("dash", "📈", "Full dashboard", "Minutes, accuracy, trouble words");
+  }
+
+  // ----- every tile/row just calls the function the old menu already used -----
+  const game = (panel, start, view) => () => { showGamesPanel(); showOnlyGamePanel(panel); start(); saveView(view); };
+  const GO = {
+    start: () => smartStart(), listen: () => $("deckLc").click(), chat: () => showChatPanel(), speak: () => showSpeakPanel(),
+    plist: () => showPracticePanel(), speed: () => startSpeedRound(), games: () => showGamesPanel(), school: () => showSchoolPanel(), hard: () => showHardPanel(),
+    match: game("matchPanel", () => newMatchRound(), "game:match"), rush: game("rushPanel", () => startRush(), "game:rush"), hangman: game("hangmanPanel", () => startHangman(), "game:hangman"),
+    mem: () => { showGamesPanel(); openMemGame("words"); }, known: () => showLearnedPanel(), dash: () => showDashboard(),
+  };
+  hs.addEventListener("click", e => {
+    const el = e.target.closest && e.target.closest("[data-go]"); if (!el || !GO[el.dataset.go]) return;
+    try { GO[el.dataset.go](); } catch (err) { console.warn("tab action failed:", err); }
+  });
+  bar.onclick = e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); };
+  $("hdrSettingsBtn").onclick = () => $("deckSettings").click();
+
+  // The tab bar hides during a quiz (the quiz has its own bottom bar) and comes back afterwards, on the tab you left.
+  new MutationObserver(() => {
+    const quizzing = hs.style.display === "none";
+    if (quizzing && !bar.hidden) { tabAtQuizStart = curTab; $("subTitle").style.display = ""; }
+    bar.hidden = quizzing;
+  }).observe(hs, { attributes: true, attributeFilter: ["style"] });
+  const _goHome = goHome;
+  goHome = function () { const r = _goHome.apply(this, arguments), t = tabAtQuizStart; tabAtQuizStart = null; if (t && t !== "learn") showTab(t); return r; };
+
+  // Start-up (after the app has restored its last view): land on Today unless you were inside a specific screen.
+  setTimeout(() => {
+    let v = ""; try { v = localStorage.getItem(VIEW_KEY) || ""; } catch (e) {}
+    bar.hidden = hs.style.display === "none";
+    if (!v || v === "home" || v === "lc") showTab("today");
+    else if (v.indexOf("tab:") === 0) showTab(TABS.indexOf(v.slice(4)) >= 0 ? v.slice(4) : "today");
+    else setActive(tabOf(v));
+  }, 0);
 })();
 // ⚙️ Settings from the ☰ menu (owner request 2026-11-29): the Settings box lives at the bottom of the home screen and
 // was hard to find, so this goes home, opens it, and scrolls to it.
