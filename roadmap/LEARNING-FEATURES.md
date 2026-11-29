@@ -27,7 +27,7 @@
 | 4 | **Elaboration / self-explanation** | Prompt a quick "why / how it connects" or show a usage note to deepen encoding. | `feat/elaboration` | ⬜ |
 | 5 | **Mnemonics / keyword hooks** | Optional memory hook per word (keyword method). | `feat/mnemonics` | ⬜ |
 | 7 | **🎧 Listen: conversation from your words** | Claude writes a 1/3/5-minute two-person conversation using only learned + doing-well words; plays line by line in the Filipino voice, with text on/off and saved conversations. (Added 2026-11-28 at Kaipher's request, outside the original order.) | `main` | 🧪 awaiting test |
-| 8 | **Redesign (modern layout)** | Stage 1: bottom tab bar (Today / Learn / Practice / Progress), new Today screen, launch screens for Practice and Progress, header sound + settings buttons. Stage 2: Learn deck chips + category rows, retire the ☰ menu. Stage 3: Progress + Settings screens. Mockup: `roadmap/redesign-mockup.html`. (Approved by Kaipher 2026-11-29.) | `main` | 🧪 stage 1 awaiting test |
+| 8 | **Redesign (modern layout)** | Stage 1: bottom tab bar (Today / Learn / Practice / Progress), new Today screen, launch screens for Practice and Progress, header sound + settings buttons. Stage 2: Learn deck chips + category rows, retire the ☰ menu. Stage 3: Progress + Settings screens. Mockup: `roadmap/redesign-mockup.html`. (Approved by Kaipher 2026-11-29.) | `main` | 🧪 stages 1 + 2 awaiting test |
 
 ## Notes
 - These came from the gap analysis 2026-07-02: the app already uses active recall, spaced repetition, distributed practice, production, listening, context, grammar-judgment, fluency, interleaving-within-deck, feedback, and gamification. The list above is what it does NOT yet use.

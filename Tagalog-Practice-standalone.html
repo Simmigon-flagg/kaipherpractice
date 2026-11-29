@@ -470,8 +470,27 @@
   #homeScreen.t-practice > *:not(.nav-bar):not(.deck-menu):not(#tabPractice),
   #homeScreen.t-progress > *:not(.nav-bar):not(.deck-menu):not(#tabProgress) { display: none !important; }
   #homeScreen.t-today #tabToday, #homeScreen.t-practice #tabPractice, #homeScreen.t-progress #tabProgress { display: block; }
-  /* the practice-timer pill is pinned to the top right, so the header drops below it on the tab screens */
-  #homeScreen.t-today .nav-bar, #homeScreen.t-practice .nav-bar, #homeScreen.t-progress .nav-bar { margin-top: 44px; }
+  /* the practice-timer pill is pinned to the top right, so the header sits below it */
+  #homeScreen .nav-bar { margin-top: 44px; }
+  /* ===== Redesign stage 2: Learn screen ===== */
+  #menuBtn { display: none; } /* everything from the ☰ menu now lives in the tabs, the deck buttons below, or the header */
+  #deckChips { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 14px; padding-bottom: 2px; scrollbar-width: none; }
+  #deckChips::-webkit-scrollbar { display: none; }
+  #deckChips button { flex-shrink: 0; background: var(--card); border: 0; color: var(--muted); font: inherit; font-size: 1.08rem; font-weight: 700; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+  #deckChips button.on { background: var(--text); color: var(--bg); }
+  #startHereBtn, #startHereHint { display: none !important; } /* the Start button is on the Today tab now */
+  .learned-banner { background: none; border: 0; box-shadow: none; padding: 0 2px; margin: 0 0 12px; text-align: left; font-size: 1.2rem; font-weight: 800; }
+  .learned-banner small { display: inline; margin: 0 0 0 8px; font-size: 1.02rem; }
+  .learned-banner small + small { display: none; } /* streak and today's numbers are on Today and Progress */
+  .cat-grid { display: flex; flex-direction: column; gap: 10px; }
+  .cat-card { display: grid; grid-template-columns: 46px 1fr; column-gap: 14px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 20px; border: 0; background: var(--card); }
+  .cat-card:hover { transform: none; }
+  .cat-card .emoji { grid-row: 1 / span 3; width: 46px; height: 46px; border-radius: 14px; background: #323a52; display: grid; place-items: center; font-size: 1.4rem; margin: 0; }
+  .cat-card .name { font-size: 1.15rem; font-weight: 700; }
+  .cat-card .count { font-size: 1rem; margin-top: 2px; }
+  .cat-card .mastery { grid-column: 2; height: 7px; border-radius: 4px; margin-top: 8px; }
+  .cat-card.all { background: var(--card); }
+  .cat-card.levelup { border: 1.5px solid rgba(62,207,110,.55); }
   .tp-hello { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; margin: 4px 0 16px; }
   .tp-hello small { display: block; font-size: 1.08rem; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
   .tp-hero { background: linear-gradient(135deg, #4f8ef7, #9b6bff); color: #fff; border-radius: 24px; padding: 20px; margin-bottom: 14px; }
@@ -843,6 +862,15 @@
       </div>
       <div class="mem-status" id="memStatus"></div>
       <div class="mem-grid" id="memGrid"></div>
+    </div>
+    <!-- Redesign stage 2: deck buttons (replace the ☰ menu's deck list). Each one presses the matching old menu button. -->
+    <div id="deckChips">
+      <button type="button" data-deck="words" data-btn="deckWords">Words</button>
+      <button type="button" data-deck="sentences" data-btn="deckSentences">Sentences</button>
+      <button type="button" data-deck="conj" data-btn="deckConj">Verbs</button>
+      <button type="button" data-deck="judge" data-btn="deckJudge">Makes sense?</button>
+      <button type="button" data-deck="convo" data-btn="deckConvo">Conversation</button>
+      <button type="button" data-btn="deckAdd">＋ Add</button>
     </div>
     <div class="learned-banner" id="learnedBanner"></div>
     <button id="startHereBtn">▶ Start Today’s Practice</button>
@@ -3646,13 +3674,15 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   }
   // Listen has its own speed (owner request 2026-11-29), separate from the quiz speed, with slower choices and a
   // longer pause between lines the slower you go.
-  const LC_SPEEDS = [{ r: 0.6, label: "🐌 Very slow" }, { r: 0.8, label: "🐢 Slow" }, { r: 1.0, label: "🗣 Normal" }, { r: 1.25, label: "⚡ Fast" }];
-  lc.speedIdx = Math.min(LC_SPEEDS.length - 1, Math.max(0, +(localStorage.getItem("tq_lcSpeed") ?? 1)));
+  const LC_SPEEDS = [{ r: 0.5, label: "🦥 Slowest" }, { r: 0.6, label: "🐌 Very slow" }, { r: 0.8, label: "🐢 Slow" }, { r: 1.0, label: "🗣 Normal" }, { r: 1.25, label: "⚡ Fast" }];
+  // "Slowest" was added at the front (owner request 2026-11-29): shift a saved choice once so it keeps meaning the same speed.
+  if (!localStorage.getItem("tq_lcSpeedV2")) { const old = localStorage.getItem("tq_lcSpeed"); if (old != null) localStorage.setItem("tq_lcSpeed", +old + 1); localStorage.setItem("tq_lcSpeedV2", "1"); }
+  lc.speedIdx = Math.min(LC_SPEEDS.length - 1, Math.max(0, +(localStorage.getItem("tq_lcSpeed") ?? 2)));
   const lcSpeed = () => LC_SPEEDS[lc.speedIdx].r;
   const lineWait = tl => estSpeakMs(tl, true) * 2 * Math.max(1, ttsSpeed() / lcSpeed()) + 2500; // safety timer, stretched for slow speeds
   const BEN_RATE = 0.82; // about 3.5 semitones lower than the normal voice: an adult, deeper voice
   function benVoice() {
-    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = Math.max(0.72, Math.min(BEN_RATE, lcSpeed())); } catch (e) {}
+    try { ttsAudio.preservesPitch = ttsAudio.mozPreservesPitch = ttsAudio.webkitPreservesPitch = false; ttsAudio.playbackRate = Math.max(0.66, Math.min(BEN_RATE, lcSpeed())); } catch (e) {}
   }
   function anaVoice() { try { ttsAudio.playbackRate = lcSpeed(); } catch (e) {} } // speak() already keeps the pitch natural
 
@@ -3771,7 +3801,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     lc.timer = setTimeout(advance, lineWait(line.tl));
   }
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
-  ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650 / lcSpeed()); } }); // pause between speakers, longer when slow
+  ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650 / (lcSpeed() * lcSpeed())); } }); // pause between speakers: 0.65s at Normal, about 2.6s at Slowest
   function play() { if (!lc.lines.length) return; lc.playing = true; awake(true); $("lcStatus").textContent = ""; playLine(); }
   function pause() { lc.playing = false; lc.seq++; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
   function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; lc.clips = {}; render(); if (startPlaying) play(); }
@@ -3902,7 +3932,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   let curTab = "learn", tabAtQuizStart = null;
   const safe = (fn, dflt) => { try { return fn(); } catch (e) { return dflt; } };
 
-  function clearTabs() { TABS.forEach(t => hs.classList.remove("t-" + t)); $("subTitle").style.display = ""; }
+  function clearTabs() { TABS.forEach(t => hs.classList.remove("t-" + t)); }
   function setActive(t) { curTab = t; bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === t)); }
   // which tab a saved view belongs to (so the right tab stays lit inside Chat, Dashboard, a game, …)
   const tabOf = v => v.indexOf("tab:") === 0 ? v.slice(4) : /^(lc|speak|chat|hard|school|games|game:)/.test(v) ? "practice" : /^(learned|dash|practice|hidden)/.test(v) ? "progress" : "learn";
@@ -3914,7 +3944,7 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     hidePanels();                 // closes whatever is open and leaves the Learn (category) view showing
     window.scrollTo(0, 0);
     if (t === "learn") { safe(renderHome); return; }
-    hs.classList.add("t-" + t); $("subTitle").style.display = "none";
+    hs.classList.add("t-" + t);
     setSection(LABEL[t]);
     ({ today: renderToday, practice: renderPractice, progress: renderProgress })[t]();
     saveView("tab:" + t);
@@ -3988,13 +4018,19 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
     try { GO[el.dataset.go](); } catch (err) { console.warn("tab action failed:", err); }
   });
   bar.onclick = e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); };
+  // Learn: deck buttons. The lit one follows the deck the app is actually on.
+  function syncChips() { $("deckChips").querySelectorAll("[data-deck]").forEach(b => b.classList.toggle("on", b.dataset.deck === deckMode)); }
+  $("deckChips").onclick = e => { const b = e.target.closest("button"); if (b) $(b.dataset.btn).click(); };
+  const _renderHome = renderHome;
+  renderHome = function () { const r = _renderHome.apply(this, arguments); safe(syncChips); return r; };
   $("hdrSettingsBtn").onclick = () => $("deckSettings").click();
 
   // The tab bar hides during a quiz (the quiz has its own bottom bar) and comes back afterwards, on the tab you left.
   new MutationObserver(() => {
     const quizzing = hs.style.display === "none";
-    if (quizzing && !bar.hidden) { tabAtQuizStart = curTab; $("subTitle").style.display = ""; }
+    if (quizzing && !bar.hidden) tabAtQuizStart = curTab;
     bar.hidden = quizzing;
+    $("subTitle").style.display = quizzing ? "" : "none"; // the old "Pick a category" line is only useful inside a quiz
   }).observe(hs, { attributes: true, attributeFilter: ["style"] });
   const _goHome = goHome;
   goHome = function () { const r = _goHome.apply(this, arguments), t = tabAtQuizStart; tabAtQuizStart = null; if (t && t !== "learn") showTab(t); return r; };
@@ -4003,6 +4039,8 @@ let playTapUntil = 0; // a Play tap just happened → let that sound through in 
   setTimeout(() => {
     let v = ""; try { v = localStorage.getItem(VIEW_KEY) || ""; } catch (e) {}
     bar.hidden = hs.style.display === "none";
+    $("subTitle").style.display = bar.hidden ? "" : "none";
+    safe(syncChips);
     if (!v || v === "home" || v === "lc") showTab("today");
     else if (v.indexOf("tab:") === 0) showTab(TABS.indexOf(v.slice(4)) >= 0 ? v.slice(4) : "today");
     else setActive(tabOf(v));
