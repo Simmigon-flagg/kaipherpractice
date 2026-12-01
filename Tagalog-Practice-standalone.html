@@ -553,13 +553,26 @@
   #lcGuide .play-btn { margin: 0; } #lcGuide .lc-row { margin: 12px 0 0; }
   /* Listen: floating player (owner request 2026-11-29) so Pause and Speed are always in reach while scrolling */
   #lcMini { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); max-width: 560px; margin: 0 auto; z-index: 49;
-    display: flex; gap: 8px; padding: 8px; background: rgba(30,34,44,.97); border: 1px solid #343a4a; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-  #lcMini[hidden] { display: none; }
-  #lcMini button { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; font-weight: 700; padding: 13px 4px; border-radius: 14px; border: 0; background: #343a4a; color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #lcMini #lcMiniPlay { flex: 1.6; background: var(--accent); color: #fff; }
-  #lcMini #lcMiniSpeed { flex: 1.7; font-size: 1rem; }
-  #lcMini button[data-b="lcBack"], #lcMini button[data-b="lcNext"] { flex: .7; }
-  #homeScreen.lcing #lcPanel { padding-bottom: 80px; }
+    padding: 8px 10px; background: rgba(30,34,44,.97); border: 1px solid #343a4a; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+  #lcMini[hidden], #lcSetPanel[hidden] { display: none; }
+  /* Player row: [Start over][Back]  (Play/Pause)  [Skip][Speed]. Equal side columns keep Play centered. */
+  .pl-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 10px; }
+  .pl-side { display: flex; align-items: center; gap: 8px; min-width: 0; } .pl-left { justify-content: flex-end; }
+  .pl-btn, .pl-pill { height: 48px; border: 1px solid #3a4054; background: var(--card); color: var(--text); cursor: pointer; flex-shrink: 0; }
+  .pl-btn { width: 48px; border-radius: 14px; display: grid; place-items: center; padding: 0; }
+  .pl-pill { min-width: 64px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pl-play { width: 68px; height: 68px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .pl-row svg { width: 22px; height: 22px; } .pl-play svg { width: 32px; height: 32px; }
+  .pl-settings { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0 14px; border-radius: 12px; border: 1px solid #3a4054; background: none;
+    color: var(--muted); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+  .pl-settings svg { width: 20px; height: 20px; } .pl-chev { display: grid; transition: transform .15s; } .pl-settings[aria-expanded="true"] .pl-chev { transform: rotate(180deg); }
+  #lcSetPanel { background: var(--card); border-radius: 16px; padding: 4px 14px; margin-top: 8px; }
+  .pl-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-top: 1px solid #343a4a; font-size: 1.1rem; }
+  .pl-field:first-child { border-top: 0; }
+  .pl-field > span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .pl-field svg { width: 20px; height: 20px; color: var(--muted); }
+  .pl-field select { min-height: 44px; max-width: 62%; font: inherit; font-size: 1.05rem; padding: 8px 10px; border-radius: 10px; border: 0; background: #323a52; color: var(--text); text-overflow: ellipsis; }
+  #lcPanel button, #lcPanel select { min-height: 44px; } /* every tap target on the Listen screen is at least 44px */
+  #homeScreen.lcing #lcPanel { padding-bottom: 110px; }
   /* 🎧 Listen: conversation built from learned words */
   #lcPanel { display: none; margin-top: 8px; text-align: left; }
   #homeScreen.lcing > *:not(.nav-bar):not(.deck-menu):not(#lcPanel) { display: none !important; }
@@ -817,15 +830,21 @@
       <button id="lcMake" class="play-btn" style="margin:6px 0;display:block">✨ Make a new conversation</button>
       <div class="lc-note" id="lcStatus"></div>
       <div id="lcGuide"></div>
-      <div class="lc-row" id="lcControls" style="display:none">
-        <button class="play-btn" id="lcPlay" style="margin:0">▶ Play</button>
-        <button class="ghost-btn" id="lcBack">⏮ Back</button>
-        <button class="ghost-btn" id="lcNext">⏭ Skip</button>
-        <button class="ghost-btn" id="lcRestart">🔁 Start over</button>
-        <button class="ghost-btn" id="lcSpeed">🐢 Speed: Slow</button>
-        <button class="ghost-btn" id="lcText">👁 Text: all</button>
-        <button class="ghost-btn" id="lcVoices">🗣 Two voices: on</button>
-        <button class="ghost-btn" id="lcVoiceMode">🎙 Voices: Standard</button>
+      <!-- Player controls (owner spec 2026-12-01): one row = Start over, Back, big Play/Pause, Skip, Speed pill.
+           Text and Voices live in the collapsible Settings panel as dropdowns. One icon set (inline SVG), 44px+ targets. -->
+      <div id="lcControls" style="display:none">
+        <div class="pl-row"><div class="pl-side pl-left"><button type="button" class="pl-btn" id="lcRestart" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="pl-btn" id="lcBack" aria-label="Back one line" title="Back one line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button></div><button type="button" class="pl-play" id="lcPlay" aria-label="Play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg></button><div class="pl-side"><button type="button" class="pl-btn" id="lcNext" aria-label="Skip one line" title="Skip one line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button><button type="button" class="pl-pill" id="lcSpeed" aria-label="Speed" title="Speed: tap to change">1×</button></div></div>
+        <button type="button" class="pl-settings" id="lcSetToggle" aria-expanded="false" aria-controls="lcSetPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span><i class="pl-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></i></button>
+        <div id="lcSetPanel" hidden>
+          <label class="pl-field"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Text</span>
+            <select id="lcTextSel"><option value="0">Tagalog and English</option><option value="1">Tagalog only</option><option value="2">Hidden</option></select></label>
+          <label class="pl-field"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>Voices</span>
+            <select id="lcVoiceSel"><option value="standard">Standard</option><option value="google">Google man + woman</option></select></label>
+          <label class="pl-field" id="lcTwoField"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6 6 0 0 1 3.5 5.5"/></svg>Second voice</span>
+            <select id="lcTwoSel"><option value="on">Deeper for Ben</option><option value="off">Same for both</option></select></label>
+        </div>
+        <!-- the original buttons stay (hidden) so their handlers and state logic are untouched; the dropdowns drive them -->
+        <span hidden><button id="lcText"></button><button id="lcVoices"></button><button id="lcVoiceMode"></button></span>
       </div>
       <div class="lc-log" id="lcLog"></div>
       <div id="lcSavedWrap"></div>
@@ -1073,10 +1092,7 @@
   </nav>
   <!-- Listen: floating player; each button presses the matching control on the Listen screen -->
   <div id="lcMini" hidden>
-    <button type="button" data-b="lcBack" aria-label="Back one line">⏮</button>
-    <button type="button" data-b="lcPlay" id="lcMiniPlay">▶ Play</button>
-    <button type="button" data-b="lcNext" aria-label="Skip one line">⏭</button>
-    <button type="button" data-b="lcSpeed" id="lcMiniSpeed">🐢 Slow</button>
+    <div class="pl-row"><div class="pl-side pl-left"><button type="button" class="pl-btn" data-b="lcRestart" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="pl-btn" data-b="lcBack" aria-label="Back one line" title="Back one line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button></div><button type="button" class="pl-play" data-b="lcPlay" id="lcMiniPlay" aria-label="Play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg></button><div class="pl-side"><button type="button" class="pl-btn" data-b="lcNext" aria-label="Skip one line" title="Skip one line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button><button type="button" class="pl-pill" data-b="lcSpeed" id="lcMiniSpeed" aria-label="Speed" title="Speed: tap to change">1×</button></div></div>
   </div>
 
 <script>
@@ -3904,23 +3920,30 @@ if (!PAID_AI) { try { localStorage.removeItem(API_KEY); } catch (e) {} }
   }
 
   // ----- playback -----
+  const PL_PLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4" fill="currentColor"/></svg>', PL_PAUSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>';
+  const speedText = () => lcSpeed() + "×"; // the pill shows the real speed value: 0.5× … 1.25×
   function render() {
     const log = $("lcLog");
     log.className = "lc-log" + (lc.textMode === 1 ? " hide-en" : lc.textMode === 2 ? " hide-all" : "");
     log.innerHTML = lc.lines.map((l, i) => '<div class="lc-line ' + (l.s === "B" ? "b" : "a") + (i === lc.i && lc.lines.length ? " now" : "") + '" data-i="' + i + '">' +
       '<div class="lc-who">' + (l.s === "B" ? "👨 Ben" : "👩 Ana") + '</div><div class="lc-tl">' + escH(l.tl) + '</div><div class="lc-en">' + escH(l.en) + '</div></div>').join("");
-    $("lcControls").style.display = lc.lines.length ? "flex" : "none";
+    $("lcControls").style.display = lc.lines.length ? "block" : "none";
     const hsEl = $("homeScreen");
     $("lcMini").hidden = !(lc.lines.length && hsEl.classList.contains("lcing") && hsEl.style.display !== "none");
-    $("lcMiniPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
-    $("lcMiniSpeed").textContent = LC_SPEEDS[lc.speedIdx].label;
-    $("lcPlay").textContent = lc.playing ? "⏸ Pause" : "▶ Play";
+    const speedName = LC_SPEEDS[lc.speedIdx].label.replace(/^\S+ /, "");
+    ["lcPlay", "lcMiniPlay"].forEach(id => { $(id).innerHTML = lc.playing ? PL_PAUSE : PL_PLAY; $(id).setAttribute("aria-label", lc.playing ? "Pause" : "Play"); });
+    ["lcSpeed", "lcMiniSpeed"].forEach(id => { $(id).textContent = speedText(); $(id).setAttribute("aria-label", "Speed: " + speedName + ". Tap to change."); });
+    $("lcTextSel").value = String(lc.textMode); $("lcVoiceSel").value = lc.voiceMode; $("lcTwoSel").value = lc.twoVoices ? "on" : "off";
+    $("lcTwoField").style.display = lc.voiceMode === "google" ? "none" : ""; // Google mode has real separate voices
     $("lcText").textContent = "👁 Text: " + ["all", "Tagalog only", "hidden"][lc.textMode];
-    $("lcSpeed").textContent = LC_SPEEDS[lc.speedIdx].label.split(" ")[0] + " Speed: " + LC_SPEEDS[lc.speedIdx].label.replace(/^\S+ /, "");
     $("lcVoices").textContent = "🗣 Two voices: " + (lc.twoVoices ? "on" : "off");
     $("lcVoices").style.display = lc.voiceMode === "google" ? "none" : ""; // Google mode has real separate voices
     $("lcVoiceMode").textContent = "🎙 Voices: " + (lc.voiceMode === "google" ? "Google man + woman" : "Standard");
-    const now = log.querySelector(".now"); if (now && lc.playing) now.scrollIntoView({ block: "center", behavior: "smooth" });
+    const now = log.querySelector(".now");
+    if (now && lc.playing && lc.textMode !== 2 && lc.scrolledTo !== lc.i && now.getClientRects().length) {
+      lc.scrolledTo = lc.i; // once per line; the line lands about a quarter of the way down, clear of the timer and the player bar
+      window.scrollTo({ top: Math.max(0, now.getBoundingClientRect().top + window.scrollY - Math.max(130, window.innerHeight * 0.24)), behavior: "smooth" });
+    }
   }
   function awake(on) { // keep the screen on and the practice timer counting while listening
     clearInterval(lc.keep); lc.keep = null;
@@ -3950,7 +3973,7 @@ if (!PAID_AI) { try { localStorage.removeItem(API_KEY); } catch (e) {} }
   }
   function advance() { clearTimeout(lc.timer); if (!lc.playing) return; lc.i++; playLine(); }
   ttsAudio.addEventListener("ended", () => { if (lc.playing) { clearTimeout(lc.timer); lc.timer = setTimeout(advance, 650 / (lcSpeed() * lcSpeed())); } }); // pause between speakers: 0.65s at Normal, about 2.6s at Slowest
-  function play() { if (!lc.lines.length) return; lc.playing = true; awake(true); $("lcStatus").textContent = ""; playLine(); }
+  function play() { if (!lc.lines.length) return; lc.playing = true; lc.scrolledTo = -1; awake(true); $("lcStatus").textContent = ""; playLine(); }
   function pause() { lc.playing = false; lc.seq++; clearTimeout(lc.timer); awake(false); try { stopSpeech(); } catch (e) {} render(); }
   function load(lines, startPlaying) { pause(); lc.lines = lines; lc.i = 0; lc.clips = {}; render(); if (startPlaying) play(); }
 
@@ -3973,11 +3996,14 @@ if (!PAID_AI) { try { localStorage.removeItem(API_KEY); } catch (e) {} }
     enterStep();
   }
   function enterStep() {
-    const k = lc.steps[lc.si]; lc.stepDone = false;
-    if (STEP[k].text != null) { lc.textMode = STEP[k].text; lc.i = 0; play(); } else pause();
+    const k = lc.steps[lc.si], listen = STEP[k].text != null; lc.stepDone = false;
+    if (listen) { lc.textMode = STEP[k].text; lc.i = 0; }
     if (k === "check") { lc.qi = 0; lc.score = 0; shuffleQ(); }
-    renderGuide(); render();
-    $("lcGuide").scrollIntoView({ block: "start", behavior: "smooth" });
+    renderGuide();                       // lay the step card out first, so the scroll below measures the final positions
+    if (listen) play(); else pause();
+    render();
+    // steps that show text scroll to the line being spoken (in render); the others bring the step card to the top
+    if (!(listen && STEP[k].text !== 2)) window.scrollTo({ top: Math.max(0, $("lcGuide").getBoundingClientRect().top + window.scrollY - 110), behavior: "smooth" });
   }
   function shuffleQ() { const q = lc.conv.qs[lc.qi]; lc.opts = [q.right].concat(q.wrong).sort(() => Math.random() - 0.5); lc.picked = null; }
   function renderGuide() {
@@ -4139,6 +4165,10 @@ if (!PAID_AI) { try { localStorage.removeItem(API_KEY); } catch (e) {} }
     localStorage.setItem(G_KEY, k); $("lcGKeyIn").value = ""; useGoogle();
   };
   $("lcGKeyCancel").onclick = () => { $("lcGKeyBox").style.display = "none"; };
+  $("lcSetToggle").onclick = () => { const open = $("lcSetPanel").hidden; $("lcSetPanel").hidden = !open; $("lcSetToggle").setAttribute("aria-expanded", String(open)); };
+  $("lcTextSel").onchange = e => { lc.textMode = +e.target.value; render(); };
+  $("lcTwoSel").onchange = e => { if ((e.target.value === "on") !== lc.twoVoices) $("lcVoices").click(); };
+  $("lcVoiceSel").onchange = e => { if (e.target.value !== lc.voiceMode) $("lcVoiceMode").click(); render(); }; // render puts the menu back if Google needs a key first
   $("lcVoices").onclick = () => { lc.twoVoices = !lc.twoVoices; localStorage.setItem("tq_lcTwoVoices", lc.twoVoices ? "1" : "0"); render(); };
   $("lcLog").onclick = e => { const el = e.target.closest(".lc-line"); if (!el) return; lc.i = +el.dataset.i; play(); }; // tap a line to play from there
   $("lcSavedWrap").onclick = e => {
